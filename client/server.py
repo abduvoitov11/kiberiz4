@@ -5,7 +5,7 @@ import logging
 from contextlib import asynccontextmanager
 from typing import Dict, Any, Optional
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, UploadFile, File, Form, HTTPException
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, UploadFile, File, Form, HTTPException, Response
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -112,6 +112,18 @@ async def get_dialogs():
 async def get_chat_messages(chat_id: int):
     messages = await telegram_engine.get_chat_messages(chat_id, limit=40)
     return {"messages": messages}
+
+@app.get("/api/media/{chat_id}/{message_id}")
+async def get_chat_media(chat_id: int, message_id: int):
+    res = await telegram_engine.get_media(chat_id, message_id)
+    if not res:
+        raise HTTPException(status_code=404, detail="Media topilmadi yoki yuklab bo'lmadi")
+    media_bytes, mime_type = res
+    return Response(content=media_bytes, media_type=mime_type)
+
+@app.post("/api/chat/active-scan/{chat_id}")
+async def scan_active_chat(chat_id: int):
+    return await telegram_engine.audit_active_chat(chat_id)
 
 @app.post("/api/messages/{chat_id}/send")
 async def send_chat_message(chat_id: int, req: SendMessageRequest):

@@ -194,7 +194,13 @@
             <h3 id="activeChatTitle" class="text-sm font-semibold text-[#f5f5f5] group-hover:text-[#2ea6ff] transition-colors truncate max-w-[280px] md:max-w-[420px]">KiberIz-4 Kiber-Qalqon</h3>
             <span id="activeVerifiedBadge" class="hidden text-[#2ea6ff]"><i data-lucide="badge-check" class="w-4 h-4 fill-current"></i></span>
           </div>
-          <p id="activeChatSubtitle" class="text-[11px] text-[#8e9fab]">onlayn</p>
+          <div class="flex items-center gap-2 mt-0.5">
+            <p id="activeChatSubtitle" class="text-[11px] text-[#8e9fab]">onlayn</p>
+            <div id="activeChatAiBadge" class="hidden items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold border transition-all">
+              <span id="activeChatAiDot" class="w-1.5 h-1.5 rounded-full bg-[#00ffcc] animate-pulse"></span>
+              <span id="activeChatAiText">AI Skanerlamoqda...</span>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -603,6 +609,16 @@
     </div>
   </div>
 
+  <!-- Modal 5: Photo Fullscreen Lightbox Preview -->
+  <div id="modalPhotoPreview" class="hidden fixed inset-0 bg-black/90 backdrop-blur-md z-50 flex items-center justify-center p-4 cursor-pointer" onclick="closeModal('modalPhotoPreview')">
+    <div class="relative max-w-4xl max-h-[90vh] flex flex-col items-center" onclick="event.stopPropagation()">
+      <button onclick="closeModal('modalPhotoPreview')" class="absolute -top-10 right-0 text-white/70 hover:text-white p-2">
+        <i data-lucide="x" class="w-6 h-6"></i>
+      </button>
+      <img id="photoPreviewImg" src="" alt="Kattalashtirilgan rasm" class="max-w-full max-h-[85vh] rounded-2xl object-contain shadow-2xl border border-white/10">
+    </div>
+  </div>
+
   <!-- ============================================================ -->
   <!-- 7. APPLICATION LOGIC ENGINE                                  -->
   <!-- ============================================================ -->
@@ -812,6 +828,7 @@
       }
 
       await loadChatMessages(chatId);
+      runActiveChatAiScan(chatId);
     }
 
     async function loadChatMessages(chatId) {
@@ -862,11 +879,36 @@
             `;
           }
 
+          let mediaHtml = '';
+          if (m.media_type === 'photo' && m.media_url) {
+            mediaHtml = `
+              <div class="my-2 rounded-2xl overflow-hidden max-w-sm border border-white/10 shadow-lg cursor-pointer bg-black/40 group relative" onclick="openPhotoPreview('${m.media_url}')">
+                <img src="${m.media_url}" alt="Rasm" loading="lazy" class="w-full h-auto object-cover max-h-80 group-hover:scale-[1.02] transition-transform duration-200">
+                <div class="absolute inset-0 bg-black/25 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-white text-xs font-semibold gap-1.5">
+                  <i data-lucide="zoom-in" class="w-4 h-4"></i> Kattalashtirish
+                </div>
+              </div>
+            `;
+          } else if ((m.media_type === 'voice' || m.media_type === 'audio') && m.media_url) {
+            mediaHtml = `
+              <div class="my-2 p-2.5 rounded-xl liquid-card border border-white/10 flex items-center gap-2 max-w-xs">
+                <audio controls src="${m.media_url}" class="w-full h-8 custom-scrollbar"></audio>
+              </div>
+            `;
+          } else if (m.media_type === 'video' && m.media_url) {
+            mediaHtml = `
+              <div class="my-2 rounded-2xl overflow-hidden max-w-sm border border-white/10 shadow-lg">
+                <video controls src="${m.media_url}" class="w-full max-h-80 rounded-2xl"></video>
+              </div>
+            `;
+          }
+
           return `
             <div class="flex flex-col">
               <div class="max-w-[85%] md:max-w-[70%] p-3 text-xs text-[#f5f5f5] ${bubbleClass} ${borderAlert}">
                 ${alertBanner}
-                <div class="whitespace-pre-wrap leading-relaxed select-text font-normal">${escapeHtml(m.text)}</div>
+                ${mediaHtml}
+                ${m.text ? `<div class="whitespace-pre-wrap leading-relaxed select-text font-normal">${escapeHtml(m.text)}</div>` : ''}
                 <div class="text-[10px] text-white/60 mt-1 flex items-center justify-end gap-1 font-mono">
                   <span>${m.date || ''}</span>
                   ${isOut ? '<span class="text-cyan-300 font-bold">✓✓</span>' : ''}
@@ -881,6 +923,80 @@
       } catch(e) {
         area.innerHTML = `<div class="p-6 text-center text-xs text-rose-400">Xabarlarni yuklashda xatolik.</div>`;
       }
+    }
+
+    async function runActiveChatAiScan(chatId) {
+      const badge = document.getElementById('activeChatAiBadge');
+      const dot = document.getElementById('activeChatAiDot');
+      const text = document.getElementById('activeChatAiText');
+      if (!badge || !dot || !text) return;
+
+      badge.className = 'flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-cyan-500/10 text-cyan-300 border border-cyan-500/20';
+      dot.className = 'w-1.5 h-1.5 rounded-full bg-[#00ffcc] animate-pulse';
+      text.innerText = 'AI Skanerlamoqda...';
+      badge.classList.remove('hidden');
+
+      try {
+        const res = await fetch(`/api/chat/active-scan/${chatId}`, { method: 'POST' });
+        const data = await res.json();
+        if (activeChatId !== chatId) return;
+
+        if (data.risk_level === 'DANGEROUS') {
+          badge.className = 'flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-400 border border-rose-500/35 shadow-sm shadow-rose-500/30 animate-pulse';
+          dot.className = 'w-1.5 h-1.5 rounded-full bg-rose-500';
+          text.innerText = `🚨 AI XAVF: ${data.risk_score}%`;
+          showActiveChatWarningBanner(data);
+        } else if (data.risk_level === 'SUSPICIOUS') {
+          badge.className = 'flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/35';
+          dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500';
+          text.innerText = `⚠️ AI: Shubhali (${data.risk_score}%)`;
+          showActiveChatWarningBanner(data);
+        } else {
+          badge.className = 'flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/25';
+          dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+          text.innerText = 'AI: Xavfsiz ✅';
+          removeActiveChatWarningBanner();
+        }
+      } catch(e) {
+        text.innerText = 'AI: Tayyor';
+      }
+      lucide.createIcons();
+    }
+
+    function showActiveChatWarningBanner(data) {
+      removeActiveChatWarningBanner();
+      const area = document.getElementById('messagesArea');
+      const banner = document.createElement('div');
+      banner.id = 'activeChatThreatBanner';
+      banner.className = 'p-3.5 mb-3 rounded-2xl liquid-card border-rose-500/35 bg-rose-950/30 flex items-start justify-between shadow-xl';
+      banner.innerHTML = `
+        <div class="flex items-start gap-2.5">
+          <div class="w-7 h-7 rounded-full bg-rose-500/20 flex items-center justify-center text-rose-400 shrink-0">
+            <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <p class="text-xs font-bold text-rose-300">${escapeHtml(data.ai_verdict || 'Ushbu suhbatda kiber-xavf aniqlandi!')}</p>
+            <p class="text-[11px] text-[#8e9fab] mt-0.5">${escapeHtml(data.recommendation || 'Shubhali havolalarga kirmang.')}</p>
+            ${(data.flags || []).length ? `<div class="flex flex-wrap gap-1 mt-1.5">${data.flags.map(f => `<span class="text-[9px] px-2 py-0.5 rounded-full bg-slate-900 text-rose-300 border border-rose-500/20">${escapeHtml(f)}</span>`).join('')}</div>` : ''}
+          </div>
+        </div>
+        <button onclick="removeActiveChatWarningBanner()" class="text-white/60 hover:text-white p-1">
+          <i data-lucide="x" class="w-3.5 h-3.5"></i>
+        </button>
+      `;
+      area.prepend(banner);
+      lucide.createIcons();
+    }
+
+    function removeActiveChatWarningBanner() {
+      const existing = document.getElementById('activeChatThreatBanner');
+      if (existing) existing.remove();
+    }
+
+    function openPhotoPreview(url) {
+      document.getElementById('photoPreviewImg').src = url;
+      openModal('modalPhotoPreview');
+      lucide.createIcons();
     }
 
     async function sendChatMessage() {

@@ -4,8 +4,9 @@ import base64
 import logging
 from collections import deque
 from datetime import datetime
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List, Optional, Tuple
 import qrcode
+import httpx
 from telethon import TelegramClient, events
 from telethon.errors import (
     SessionPasswordNeededError,
@@ -22,7 +23,7 @@ from telethon.tl.types import (
     PrivacyValueAllowContacts,
     PrivacyValueDisallowAll
 )
-from client.config import API_ID, API_HASH, SESSION_FILE
+from client.config import API_ID, API_HASH, SESSION_FILE, MEDIA_CACHE_DIR, GEMINI_KEYS, GEMINI_MODELS
 from client.security.phishing_shield import scan_text_heuristics, scan_with_gemini_ai
 
 logger = logging.getLogger("telegram_engine")
@@ -357,7 +358,7 @@ class TelegramEngine:
         return results
 
     async def get_chat_messages(self, chat_id: int, limit: int = 40) -> List[Dict[str, Any]]:
-        """Returns messages in a chat, each scanned for security threats."""
+        """Returns messages in a chat with full media detection (photos, voice, audio) and security scanning."""
         if not self.client or not await self.client.is_user_authorized():
             return []
 
@@ -366,6 +367,27 @@ class TelegramEngine:
         for m in reversed(messages):
             text = m.raw_text or ""
             scan = scan_text_heuristics(text)
+
+            media_type = None
+            if m.photo:
+                media_type = "photo"
+            elif m.voice:
+                media_type = "voice"
+            elif m.audio:
+                media_type = "audio"
+            elif m.video:
+                media_type = "video"
+            elif m.document and hasattr(m.document, "mime_type"):
+                mime = m.document.mime_type
+                if mime.startswith("image/"):
+                    media_type = "photo"
+                elif mime.startswith("audio/"):
+                    media_type = "audio"
+                elif mime.startswith("video/"):
+                    media_type = "video"
+                else:
+                    media_type = "document"
+
             results.append({
                 "id": m.id,
                 "date": m.date.strftime("%H:%M %d.%m") if m.date else "",
@@ -373,11 +395,153 @@ class TelegramEngine:
                 "is_outgoing": m.out,
                 "text": text,
                 "has_media": bool(m.media),
+                "media_type": media_type,
+                "media_url": f"/api/media/{chat_id}/{m.id}" if media_type else None,
                 "risk_level": scan.get("risk_level", "SAFE"),
                 "risk_score": scan.get("risk_score", 0),
                 "flags": scan.get("flags", [])
             })
         return results
+
+    async def get_media(self, chat_id: int, message_id: int) -> Optional[Tuple[bytes, str]]:
+        """Fetches and caches media files (photos, audio, voice notes) for direct display."""
+        if not self.client or not await self.client.is_user_authorized():
+            return None
+
+        MEDIA_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        cache_file = MEDIA_CACHE_DIR / f"{chat_id}_{message_id}.bin"
+        meta_file = MEDIA_CACHE_DIR / f"{chat_id}_{message_id}.meta"
+
+        if cache_file.exists() and meta_file.exists():
+            try:
+                return cache_file.read_bytes(), meta_file.read_text().strip()
+            except Exception:
+                pass
+
+        try:
+            msg = await self.client.get_messages(chat_id, ids=message_id)
+            if not msg or not msg.media:
+                return None
+
+            downloaded = await self.client.download_media(msg, file=bytes)
+            if not downloaded:
+                return None
+
+            mime_type = "image/jpeg"
+            if msg.photo:
+                mime_type = "image/jpeg"
+            elif msg.voice:
+                mime_type = "audio/ogg"
+            elif msg.audio:
+                mime_type = "audio/mp3"
+            elif msg.video:
+                mime_type = "video/mp4"
+            elif msg.document and hasattr(msg.document, "mime_type"):
+                mime_type = msg.document.mime_type
+
+            cache_file.write_bytes(downloaded)
+            meta_file.write_text(mime_type)
+            return downloaded, mime_type
+        except Exception as e:
+            logger.error(f"Error downloading media {chat_id}/{message_id}: {e}")
+            return None
+
+    async def audit_active_chat(self, chat_id: int) -> Dict[str, Any]:
+        """Real-time automatic AI cybersecurity audit of the currently active chat."""
+        if not self.client or not await self.client.is_user_authorized():
+            return {"success": False, "error": "Tizimga kirmagansiz."}
+
+        try:
+            messages = await self.client.get_messages(chat_id, limit=25)
+            texts = []
+            all_flags = []
+            total_risk = 0
+            urls_found = []
+
+            for m in messages:
+                t = m.raw_text or ""
+                if t:
+                    texts.append(t)
+                    scan = scan_text_heuristics(t)
+                    if scan["risk_score"] > 0:
+                        total_risk = max(total_risk, scan["risk_score"])
+                        all_flags.extend(scan["flags"])
+                        urls_found.extend(scan["urls"])
+
+            all_flags = list(set(all_flags))
+            urls_found = list(set(urls_found))
+
+            if total_risk < 20 and not urls_found:
+                return {
+                    "success": True,
+                    "chat_id": chat_id,
+                    "risk_level": "SAFE",
+                    "risk_score": 0,
+                    "ai_verdict": "Suhbat to'liq xavfsiz holatda. Ochiq kiber-tahdidlar topilmadi.",
+                    "flags": [],
+                    "urls": [],
+                    "recommendation": "Xavfsizlik qoidalariga rioya qilgan holda suhbatni davom ettirishingiz mumkin."
+                }
+
+            conversation_snippet = "\n---\n".join(texts[:10])
+            prompt = f"""Sen KiberIz-4 faol chat kiber-sentineli (himoyachisi)san.
+Foydalanuvchi hozir Telegramda ushbu suhbat ichida turibdi. Suhbatdagi so'nggi xabarlar:
+\"\"\"{conversation_snippet}\"\"\"
+
+Aniqlangan havolalar: {', '.join(urls_found) if urls_found else 'Mavjud emas'}
+Hevristik xavflar: {', '.join(all_flags) if all_flags else 'Mavjud emas'}
+
+Ushbu chatdagi xavf darajasini tezkor bahola:
+- Xavf darajasi: [Xavfsiz / Shubhali / O'ta Xavfli]
+- Xavf bahosi: [0-100%]
+- Qisqa xulosa (1 jumla):
+- Foydalanuvchiga amaliy tavsiya (1 jumla):"""
+
+            for key in GEMINI_KEYS:
+                for model in GEMINI_MODELS:
+                    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
+                    payload = {
+                        "contents": [{"parts": [{"text": prompt}]}],
+                        "generationConfig": {"temperature": 0.2, "maxOutputTokens": 400}
+                    }
+                    try:
+                        async with httpx.AsyncClient(timeout=10.0) as client:
+                            resp = await client.post(url, json=payload)
+                            if resp.status_code == 200:
+                                data = resp.json()
+                                parts = data["candidates"][0]["content"]["parts"]
+                                ai_text = "".join(p.get("text", "") for p in parts if "text" in p)
+                                
+                                level = "DANGEROUS" if total_risk >= 60 else ("SUSPICIOUS" if total_risk >= 20 else "SAFE")
+                                return {
+                                    "success": True,
+                                    "chat_id": chat_id,
+                                    "risk_level": level,
+                                    "risk_score": total_risk,
+                                    "ai_verdict": ai_text.splitlines()[0] if ai_text else "Tahlil yakunlandi.",
+                                    "ai_report": ai_text,
+                                    "flags": all_flags,
+                                    "urls": urls_found,
+                                    "recommendation": "Shubhali havolalarni ochmang va tasdiqlash kodlarini yubormang."
+                                }
+                    except Exception as e:
+                        logger.warning(f"Active chat Gemini AI call ({model}) failed: {e}")
+                        continue
+
+            level = "DANGEROUS" if total_risk >= 60 else ("SUSPICIOUS" if total_risk >= 20 else "SAFE")
+            return {
+                "success": True,
+                "chat_id": chat_id,
+                "risk_level": level,
+                "risk_score": total_risk,
+                "ai_verdict": f"Suhbatda {len(all_flags)} ta xavfli/shubhali belgi topildi.",
+                "flags": all_flags,
+                "urls": urls_found,
+                "recommendation": "Shubhali havolalarni ochmang va shaxsiy ma'lumotlarni bermang."
+            }
+        except Exception as e:
+            logger.error(f"Active chat audit error: {e}")
+            return {"success": False, "error": str(e)}
 
     async def send_chat_message(self, chat_id: int, text: str) -> Dict[str, Any]:
         """Sends a message to the specified chat."""

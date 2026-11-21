@@ -26,6 +26,8 @@ GEMINI_MODELS = [
 
 DATA_DIR = BASE_DIR / "data"
 DATA_DIR.mkdir(parents=True, exist_ok=True)
+MEDIA_CACHE_DIR = DATA_DIR / "media_cache"
+MEDIA_CACHE_DIR.mkdir(parents=True, exist_ok=True)
 SESSION_FILE = str(DATA_DIR / "kiberiz_client_session")
 
 SERVER_HOST = os.getenv("CLIENT_HOST", "0.0.0.0")
