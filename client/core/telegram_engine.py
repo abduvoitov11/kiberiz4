@@ -39,6 +39,8 @@ class TelegramEngine:
         self._qr_login = None
         self.recent_threats = deque(maxlen=100)
         self.websocket_listeners = set()
+        self._dialog_entities: Dict[int, Any] = {}
+        self._current_user = None
         self._loop = None
         self._is_started = False
 
@@ -107,6 +109,8 @@ class TelegramEngine:
         is_auth = await self.client.is_user_authorized()
         if is_auth:
             me = await self.client.get_me()
+            self._current_user = me
+            has_photo = bool(getattr(me, "photo", None))
             return {
                 "status": "AUTHENTICATED",
                 "is_authorized": True,
@@ -116,7 +120,9 @@ class TelegramEngine:
                     "last_name": me.last_name or "",
                     "username": me.username or "",
                     "phone": me.phone or "",
-                    "is_bot": me.bot
+                    "is_bot": me.bot,
+                    "has_photo": has_photo,
+                    "avatar_url": f"/api/avatar/{me.id}" if has_photo else None
                 }
             }
 
@@ -333,29 +339,113 @@ class TelegramEngine:
             "audit_time": datetime.now().strftime("%d.%m.%Y %H:%M:%S")
         }
 
-    async def get_dialogs_list(self, limit: int = 30) -> List[Dict[str, Any]]:
-        """Returns recent dialogs with unread counts and security status."""
+    async def get_dialogs_list(self, limit: int = 50) -> List[Dict[str, Any]]:
+        """Returns recent dialogs with unread counts, security status, precise categories and avatar URLs."""
         if not self.client or not await self.client.is_user_authorized():
             return []
 
         dialogs = await self.client.get_dialogs(limit=limit)
         results = []
         for d in dialogs:
+            self._dialog_entities[d.id] = d.entity
             preview = d.message.message if d.message and d.message.message else "[Media/Fayl]"
-            # fast scan preview
             analysis = scan_text_heuristics(preview)
+
+            is_user = d.is_user
+            is_bot = False
+            is_group = False
+            is_channel = False
+
+            if is_user:
+                is_bot = bool(getattr(d.entity, "bot", False))
+                if is_bot:
+                    category = "bots"
+                else:
+                    category = "personal"
+            elif d.is_channel:
+                is_megagroup = bool(getattr(d.entity, "megagroup", False) or getattr(d.entity, "gigagroup", False) or d.is_group)
+                if is_megagroup:
+                    is_group = True
+                    category = "groups"
+                else:
+                    is_channel = True
+                    category = "channels"
+            elif d.is_group:
+                is_group = True
+                category = "groups"
+            else:
+                category = "other"
+
+            has_avatar = bool(getattr(d.entity, "photo", None))
+            avatar_url = f"/api/avatar/{d.id}" if has_avatar else None
+
             results.append({
                 "id": d.id,
                 "title": d.title or "Noma'lum Chat",
                 "unread_count": d.unread_count,
-                "is_user": d.is_user,
-                "is_group": d.is_group,
-                "is_channel": d.is_channel,
+                "is_user": is_user,
+                "is_bot": is_bot,
+                "is_group": is_group,
+                "is_channel": is_channel,
+                "category": category,
+                "has_avatar": has_avatar,
+                "avatar_url": avatar_url,
                 "date": d.date.strftime("%H:%M") if d.date else "",
                 "preview": preview[:60],
                 "security_flag": analysis.get("risk_level", "SAFE")
             })
+
+        # Pre-cache avatars in background for ultra-fast loading
+        try:
+            asyncio.create_task(self._prefetch_avatars(dialogs))
+        except Exception:
+            pass
+
         return results
+
+    async def _prefetch_avatars(self, dialogs):
+        """Asynchronously pre-caches avatar photos in background."""
+        MEDIA_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        for d in dialogs:
+            try:
+                cache_file = MEDIA_CACHE_DIR / f"avatar_{d.id}.jpg"
+                if not cache_file.exists() and getattr(d.entity, "photo", None):
+                    await self.client.download_profile_photo(d.entity, file=str(cache_file), download_big=False)
+            except Exception:
+                pass
+
+    async def get_avatar(self, entity_id: int) -> Optional[Tuple[bytes, str]]:
+        """Fetches and caches profile avatar for a user, group, or channel."""
+        if not self.client or not await self.client.is_user_authorized():
+            return None
+
+        MEDIA_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        cache_file = MEDIA_CACHE_DIR / f"avatar_{entity_id}.jpg"
+
+        if cache_file.exists() and cache_file.stat().st_size > 0:
+            try:
+                return cache_file.read_bytes(), "image/jpeg"
+            except Exception:
+                pass
+
+        try:
+            if entity_id == 0 or (self._current_user and entity_id == self._current_user.id):
+                entity = await self.client.get_me()
+            elif entity_id in self._dialog_entities:
+                entity = self._dialog_entities[entity_id]
+            else:
+                entity = await self.client.get_entity(entity_id)
+
+            if not getattr(entity, "photo", None):
+                return None
+
+            path = await self.client.download_profile_photo(entity, file=str(cache_file), download_big=False)
+            if path and cache_file.exists() and cache_file.stat().st_size > 0:
+                return cache_file.read_bytes(), "image/jpeg"
+        except Exception as e:
+            logger.warning(f"Error downloading avatar for {entity_id}: {e}")
+            return None
+        return None
 
     async def get_chat_messages(self, chat_id: int, limit: int = 40) -> List[Dict[str, Any]]:
         """Returns messages in a chat with full media detection (photos, voice, audio) and security scanning."""

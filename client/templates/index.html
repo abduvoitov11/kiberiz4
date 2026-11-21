@@ -134,21 +134,22 @@
         </div>
 
         <!-- User Avatar Circle (Click to open Settings) -->
-        <button onclick="openSettingsView()" title="Sozlamalar va Profil" class="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-sm bg-gradient-to-tr from-[#8774e1] to-[#6b52d7] shadow-md hover:scale-105 transition-all">
+        <button id="topBarAvatarBtn" onclick="openSettingsView()" title="Sozlamalar va Profil" class="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-sm bg-gradient-to-tr from-[#8774e1] to-[#6b52d7] shadow-md hover:scale-105 transition-all overflow-hidden">
           <span id="topBarAvatarInitial">T</span>
         </button>
       </div>
 
-      <!-- Chat Folders / Tabs Bar -->
+      <!-- Chat Folders / Tabs Bar (Telegram Order) -->
       <div class="flex items-center px-2.5 border-b border-white/5 text-xs font-semibold text-[#aaaaaa] overflow-x-auto no-scrollbar shrink-0">
-        <button onclick="switchFolder('all')" id="folder-all" class="px-3.5 py-2.5 border-b-2 border-[#8774e1] text-[#8774e1] whitespace-nowrap transition-colors">Barchasi</button>
-        <button onclick="switchFolder('shield')" id="folder-shield" class="px-3.5 py-2.5 border-b-2 border-transparent hover:text-white whitespace-nowrap flex items-center gap-1.5 transition-colors">
+        <button onclick="switchFolder('all')" id="folder-all" class="px-3 py-2.5 border-b-2 border-[#8774e1] text-[#8774e1] whitespace-nowrap transition-colors">Barchasi</button>
+        <button onclick="switchFolder('personal')" id="folder-personal" class="px-3 py-2.5 border-b-2 border-transparent hover:text-white whitespace-nowrap transition-colors">Shaxsiy</button>
+        <button onclick="switchFolder('groups')" id="folder-groups" class="px-3 py-2.5 border-b-2 border-transparent hover:text-white whitespace-nowrap transition-colors">Guruhlar</button>
+        <button onclick="switchFolder('channels')" id="folder-channels" class="px-3 py-2.5 border-b-2 border-transparent hover:text-white whitespace-nowrap transition-colors">Kanallar</button>
+        <button onclick="switchFolder('bots')" id="folder-bots" class="px-3 py-2.5 border-b-2 border-transparent hover:text-white whitespace-nowrap transition-colors">Botlar</button>
+        <button onclick="switchFolder('shield')" id="folder-shield" class="px-3 py-2.5 border-b-2 border-transparent hover:text-white whitespace-nowrap flex items-center gap-1.5 transition-colors">
           <span>Kiber-Qalqon</span>
           <span class="w-1.5 h-1.5 rounded-full bg-[#00ffcc] shadow-sm shadow-[#00ffcc]"></span>
         </button>
-        <button onclick="switchFolder('personal')" id="folder-personal" class="px-3.5 py-2.5 border-b-2 border-transparent hover:text-white whitespace-nowrap transition-colors">Shaxsiy</button>
-        <button onclick="switchFolder('groups')" id="folder-groups" class="px-3.5 py-2.5 border-b-2 border-transparent hover:text-white whitespace-nowrap transition-colors">Guruhlar</button>
-        <button onclick="switchFolder('channels')" id="folder-channels" class="px-3.5 py-2.5 border-b-2 border-transparent hover:text-white whitespace-nowrap transition-colors">Kanallar</button>
       </div>
 
       <!-- Chat Dialogs List -->
@@ -192,7 +193,7 @@
         
         <!-- Center Profile Avatar & Name -->
         <div class="text-center py-2">
-          <div class="w-20 h-20 rounded-full mx-auto flex items-center justify-center font-bold text-white text-2xl bg-gradient-to-tr from-[#8774e1] to-[#6b52d7] shadow-xl relative mb-2">
+          <div id="settingsAvatarContainer" class="w-20 h-20 rounded-full mx-auto flex items-center justify-center font-bold text-white text-2xl bg-gradient-to-tr from-[#8774e1] to-[#6b52d7] shadow-xl relative mb-2 overflow-hidden">
             <span id="settingsAvatarLetter">T</span>
             <div class="absolute bottom-0 right-0 w-6 h-6 rounded-full bg-[#8774e1] border-2 border-[#1e1e1e] flex items-center justify-center text-white text-[10px]">
               <i data-lucide="camera" class="w-3.5 h-3.5"></i>
@@ -334,8 +335,8 @@
   <div id="hamburgerPopover" class="hidden fixed top-16 left-6 w-[270px] liquid-panel rounded-2xl shadow-2xl z-50 p-2 space-y-1 select-none animate-bounce-once border border-white/10">
     <!-- User Profile Header in Popover -->
     <div onclick="openSettingsView(); closeHamburgerMenu()" class="p-2.5 rounded-xl hover:bg-white/10 flex items-center gap-3 cursor-pointer transition-colors">
-      <div class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-white text-sm bg-gradient-to-tr from-[#8774e1] to-[#6b52d7] shrink-0">
-        T
+      <div id="popoverAvatarContainer" class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-white text-sm bg-gradient-to-tr from-[#8774e1] to-[#6b52d7] shrink-0 overflow-hidden">
+        <span id="popoverAvatarLetter">T</span>
       </div>
       <div class="flex-1 min-w-0">
         <h4 id="popoverUserName" class="text-xs font-bold text-[#f5f5f5] truncate">To'rabek Abduvoitov</h4>
@@ -702,6 +703,26 @@
           document.getElementById('settingsPhoneDisplay').innerText = u.phone ? ('+' + u.phone) : '+998 90 000 00 00';
           document.getElementById('settingsUsernameDisplay').innerText = u.username ? ('@' + u.username) : '@Torabek_Abduvoitov';
 
+          if (u.avatar_url) {
+            const topBarBtn = document.getElementById('topBarAvatarBtn');
+            if (topBarBtn) {
+              topBarBtn.innerHTML = `<img src="${u.avatar_url}" class="w-full h-full object-cover rounded-full" onerror="this.onerror=null; this.parentElement.innerHTML='<span>${initial}</span>';">`;
+            }
+            const settingsAv = document.getElementById('settingsAvatarContainer');
+            if (settingsAv) {
+              settingsAv.innerHTML = `
+                <img src="${u.avatar_url}" class="w-full h-full object-cover rounded-full" onerror="this.onerror=null; this.parentElement.innerHTML='<span>${initial}</span>';">
+                <div class="absolute bottom-0 right-0 w-6 h-6 rounded-full bg-[#8774e1] border-2 border-[#1e1e1e] flex items-center justify-center text-white text-[10px]">
+                  <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                </div>
+              `;
+            }
+            const popoverAv = document.getElementById('popoverAvatarContainer');
+            if (popoverAv) {
+              popoverAv.innerHTML = `<img src="${u.avatar_url}" class="w-full h-full object-cover rounded-full" onerror="this.onerror=null; this.parentElement.innerHTML='<span>${initial}</span>';">`;
+            }
+          }
+
           loadDialogs();
           loadSecurityAudit();
         } else {
@@ -764,14 +785,21 @@
       let list = filteredList || allDialogs;
 
       if (!filteredList) {
-        if (activeFolder === 'personal') list = list.filter(d => d.is_user);
-        else if (activeFolder === 'groups') list = list.filter(d => d.is_group);
-        else if (activeFolder === 'channels') list = list.filter(d => d.is_channel);
-        else if (activeFolder === 'shield') list = list.filter(d => d.security_flag !== 'SAFE');
+        if (activeFolder === 'personal') {
+          list = list.filter(d => d.category ? d.category === 'personal' : (d.is_user && !d.is_bot));
+        } else if (activeFolder === 'groups') {
+          list = list.filter(d => d.category ? d.category === 'groups' : d.is_group);
+        } else if (activeFolder === 'channels') {
+          list = list.filter(d => d.category ? d.category === 'channels' : (d.is_channel && !d.is_group));
+        } else if (activeFolder === 'bots') {
+          list = list.filter(d => d.category ? d.category === 'bots' : d.is_bot);
+        } else if (activeFolder === 'shield') {
+          list = list.filter(d => d.security_flag !== 'SAFE');
+        }
       }
 
       if (!list.length) {
-        listEl.innerHTML = `<div class="p-8 text-center text-xs text-[#aaaaaa]">Chatlar topilmadi.</div>`;
+        listEl.innerHTML = `<div class="p-8 text-center text-xs text-[#aaaaaa]">Ushbu bo'limda chatlar topilmadi.</div>`;
         return;
       }
 
@@ -796,11 +824,17 @@
           ? `<span class="px-2 py-0.5 rounded-full ${isActive ? 'bg-white text-[#6b52d7]' : 'bg-[#333333] text-[#f5f5f5]'} text-[10px] font-bold shrink-0">${d.unread_count}</span>` 
           : '';
 
+        const avatarHtml = d.avatar_url 
+          ? `<div class="w-12 h-12 rounded-full overflow-hidden shrink-0 shadow-md relative bg-[#2a2a2a] flex items-center justify-center">
+               <img src="${d.avatar_url}" alt="${escapeHtml(d.title)}" loading="lazy" class="w-full h-full object-cover" onerror="this.onerror=null; this.parentElement.className='w-12 h-12 rounded-full ${gradClass} flex items-center justify-center font-bold text-white text-base shrink-0 shadow-md'; this.parentElement.innerHTML='${initial}';">
+             </div>`
+          : `<div class="w-12 h-12 rounded-full ${gradClass} flex items-center justify-center font-bold text-white text-base shrink-0 shadow-md">
+               ${initial}
+             </div>`;
+
         return `
           <div onclick="selectChat(${d.id})" class="h-[70px] px-3 flex items-center gap-3 cursor-pointer transition-all duration-150 ${activeItemClasses}">
-            <div class="w-12 h-12 rounded-full ${gradClass} flex items-center justify-center font-bold text-white text-base shrink-0 shadow-md">
-              ${initial}
-            </div>
+            ${avatarHtml}
             <div class="flex-1 min-w-0">
               <div class="flex items-center justify-between mb-1">
                 <div class="flex items-center gap-1.5 truncate">
@@ -821,8 +855,9 @@
 
     function switchFolder(folder) {
       activeFolder = folder;
-      ['all', 'shield', 'personal', 'groups', 'channels'].forEach(f => {
+      ['all', 'personal', 'groups', 'channels', 'bots', 'shield'].forEach(f => {
         const btn = document.getElementById(`folder-${f}`);
+        if (!btn) return;
         if (f === folder) {
           btn.className = "px-3.5 py-2.5 border-b-2 border-[#8774e1] text-[#8774e1] font-semibold whitespace-nowrap flex items-center gap-1.5 transition-colors";
         } else {
@@ -863,12 +898,23 @@
       const initial = (dialog.title || 'C')[0].toUpperCase();
       const gradClass = `avatar-grad-${Math.abs(chatId) % 7}`;
       const avatarEl = document.getElementById('activeAvatar');
-      avatarEl.className = `w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-sm ${gradClass} shadow-md`;
-      avatarEl.innerText = initial;
+      if (dialog.avatar_url) {
+        avatarEl.className = "w-10 h-10 rounded-full overflow-hidden shrink-0 shadow-md relative bg-[#2a2a2a] flex items-center justify-center";
+        avatarEl.innerHTML = `<img src="${dialog.avatar_url}" alt="${escapeHtml(dialog.title || '')}" class="w-full h-full object-cover" onerror="this.onerror=null; this.parentElement.className='w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-sm ${gradClass} shadow-md'; this.parentElement.innerHTML='${initial}';">`;
+      } else {
+        avatarEl.className = `w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-sm ${gradClass} shadow-md`;
+        avatarEl.innerText = initial;
+      }
 
       // Update Right Panel Info
-      document.getElementById('rightPanelAvatar').className = `w-16 h-16 rounded-full mx-auto flex items-center justify-center text-white font-bold text-xl ${gradClass} mb-2.5 shadow-lg`;
-      document.getElementById('rightPanelAvatar').innerText = initial;
+      const rightAvatarEl = document.getElementById('rightPanelAvatar');
+      if (dialog.avatar_url) {
+        rightAvatarEl.className = "w-16 h-16 rounded-full overflow-hidden mx-auto mb-2.5 shadow-lg relative bg-[#2a2a2a] flex items-center justify-center";
+        rightAvatarEl.innerHTML = `<img src="${dialog.avatar_url}" alt="${escapeHtml(dialog.title || '')}" class="w-full h-full object-cover" onerror="this.onerror=null; this.parentElement.className='w-16 h-16 rounded-full mx-auto flex items-center justify-center text-white font-bold text-xl ${gradClass} mb-2.5 shadow-lg'; this.parentElement.innerHTML='${initial}';">`;
+      } else {
+        rightAvatarEl.className = `w-16 h-16 rounded-full mx-auto flex items-center justify-center text-white font-bold text-xl ${gradClass} mb-2.5 shadow-lg`;
+        rightAvatarEl.innerText = initial;
+      }
       document.getElementById('rightPanelTitle').innerText = dialog.title;
       document.getElementById('rightPanelId').innerText = `ID: ${chatId}`;
 

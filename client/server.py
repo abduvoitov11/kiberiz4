@@ -121,6 +121,14 @@ async def get_chat_media(chat_id: int, message_id: int):
     media_bytes, mime_type = res
     return Response(content=media_bytes, media_type=mime_type)
 
+@app.get("/api/avatar/{entity_id}")
+async def get_avatar_endpoint(entity_id: int):
+    res = await telegram_engine.get_avatar(entity_id)
+    if not res:
+        raise HTTPException(status_code=404, detail="Avatar mavjud emas")
+    data_bytes, mime = res
+    return Response(content=data_bytes, media_type=mime, headers={"Cache-Control": "public, max-age=86400"})
+
 @app.post("/api/chat/active-scan/{chat_id}")
 async def scan_active_chat(chat_id: int):
     return await telegram_engine.audit_active_chat(chat_id)
