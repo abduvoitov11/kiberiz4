@@ -17,6 +17,13 @@ BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 gemini_keys_raw = os.getenv("GEMINI_API_KEY", "")
 GEMINI_KEYS = [k.strip() for k in gemini_keys_raw.split(",") if k.strip()]
 
+GEMINI_MODELS = [
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+    "gemini-flash-latest",
+    "gemini-3.8-flash"
+]
+
 DATA_DIR = BASE_DIR / "data"
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 SESSION_FILE = str(DATA_DIR / "kiberiz_client_session")

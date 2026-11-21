@@ -3,7 +3,7 @@ import urllib.parse
 import httpx
 import logging
 from typing import Dict, Any, List
-from client.config import GEMINI_KEYS
+from client.config import GEMINI_KEYS, GEMINI_MODELS
 
 logger = logging.getLogger("phishing_shield")
 
@@ -152,23 +152,25 @@ Qisqa va aniq O'zbek tilida javob ber:
 - Foydalanuvchiga maslahat:"""
 
     for key in GEMINI_KEYS:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={key}"
-        payload = {
-            "contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {"temperature": 0.2, "maxOutputTokens": 600}
-        }
-        try:
-            async with httpx.AsyncClient(timeout=15.0) as client:
-                resp = await client.post(url, json=payload)
-                if resp.status_code == 200:
-                    data = resp.json()
-                    ai_text = data["candidates"][0]["content"]["parts"][0]["text"]
-                    local_res = scan_text_heuristics(text)
-                    local_res["ai_report"] = ai_text
-                    return local_res
-        except Exception as e:
-            logger.warning(f"Gemini API attempt failed: {e}")
-            continue
+        for model in GEMINI_MODELS:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
+            payload = {
+                "contents": [{"parts": [{"text": prompt}]}],
+                "generationConfig": {"temperature": 0.2, "maxOutputTokens": 600}
+            }
+            try:
+                async with httpx.AsyncClient(timeout=15.0) as client:
+                    resp = await client.post(url, json=payload)
+                    if resp.status_code == 200:
+                        data = resp.json()
+                        parts = data["candidates"][0]["content"]["parts"]
+                        ai_text = "".join(p.get("text", "") for p in parts if "text" in p)
+                        local_res = scan_text_heuristics(text)
+                        local_res["ai_report"] = ai_text
+                        return local_res
+            except Exception as e:
+                logger.warning(f"Gemini API attempt ({model}) failed: {e}")
+                continue
 
     # Fallback to local heuristic
     return scan_text_heuristics(text)

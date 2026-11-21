@@ -5,7 +5,7 @@ import base64
 import httpx
 import logging
 from typing import Dict, Any
-from client.config import GEMINI_KEYS
+from client.config import GEMINI_KEYS, GEMINI_MODELS
 
 logger = logging.getLogger("deepfake_detector")
 
@@ -61,30 +61,32 @@ Quyidagi tuzilmada aniq O'zbek tilida hisobot tayyorla:
 - Xulosa va Tavsiya: (ushbu audio egasiga ishonish mumkinmi yoki qo'ng'iroq qilib tekshirish kerakmi)"""
 
     for key in GEMINI_KEYS:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={key}"
-        payload = {
-            "contents": [{
-                "parts": [
-                    {"inline_data": {"mime_type": mime_type, "data": b64_audio}},
-                    {"text": prompt}
-                ]
-            }],
-            "generationConfig": {"temperature": 0.2, "maxOutputTokens": 800}
-        }
-        try:
-            async with httpx.AsyncClient(timeout=30.0) as client:
-                resp = await client.post(url, json=payload)
-                if resp.status_code == 200:
-                    data = resp.json()
-                    analysis_text = data["candidates"][0]["content"]["parts"][0]["text"]
-                    return {
-                        "success": True,
-                        "report": analysis_text,
-                        "raw": data
-                    }
-        except Exception as e:
-            logger.warning(f"Audio Gemini API call failed: {e}")
-            continue
+        for model in GEMINI_MODELS:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
+            payload = {
+                "contents": [{
+                    "parts": [
+                        {"inline_data": {"mime_type": mime_type, "data": b64_audio}},
+                        {"text": prompt}
+                    ]
+                }],
+                "generationConfig": {"temperature": 0.2, "maxOutputTokens": 800}
+            }
+            try:
+                async with httpx.AsyncClient(timeout=30.0) as client:
+                    resp = await client.post(url, json=payload)
+                    if resp.status_code == 200:
+                        data = resp.json()
+                        parts = data["candidates"][0]["content"]["parts"]
+                        analysis_text = "".join(p.get("text", "") for p in parts if "text" in p)
+                        return {
+                            "success": True,
+                            "report": analysis_text,
+                            "raw": data
+                        }
+            except Exception as e:
+                logger.warning(f"Audio Gemini API call ({model}) failed: {e}")
+                continue
 
     return {
         "success": False,

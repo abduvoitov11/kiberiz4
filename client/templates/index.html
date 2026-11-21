@@ -426,6 +426,7 @@
     // App State
     let authState = { is_authorized: false, user: null };
     let currentTab = 'shield';
+    let currentDialogsMap = {};
     let activeChatId = null;
     let selectedAudioFile = null;
     let qrPollingInterval = null;
@@ -736,19 +737,21 @@
           return;
         }
 
+        currentDialogsMap = {};
         container.innerHTML = data.dialogs.map(d => {
+          currentDialogsMap[d.id] = d;
           let badge = '';
           if (d.security_flag === 'DANGEROUS') badge = '<span class="w-2 h-2 rounded-full bg-rose-500"></span>';
           else if (d.security_flag === 'SUSPICIOUS') badge = '<span class="w-2 h-2 rounded-full bg-amber-500"></span>';
 
           return `
-            <div onclick="selectChat(${d.id}, '${escapeHtml(d.title)}')" class="p-2.5 rounded-xl hover:bg-white/5 cursor-pointer flex items-center justify-between border border-transparent hover:border-slate-800 transition-all">
+            <div onclick="selectChat(${d.id})" class="p-2.5 rounded-xl hover:bg-white/5 cursor-pointer flex items-center justify-between border border-transparent hover:border-slate-800 transition-all">
               <div class="truncate mr-2">
                 <div class="flex items-center gap-1.5">
                   ${badge}
-                  <p class="text-xs font-semibold text-slate-200 truncate">${d.title}</p>
+                  <p class="text-xs font-semibold text-slate-200 truncate">${escapeHtml(d.title)}</p>
                 </div>
-                <p class="text-[11px] text-slate-400 truncate mt-0.5">${d.preview}</p>
+                <p class="text-[11px] text-slate-400 truncate mt-0.5">${escapeHtml(d.preview)}</p>
               </div>
               <div class="text-right shrink-0">
                 <p class="text-[10px] text-slate-500 font-mono">${d.date}</p>
@@ -762,8 +765,10 @@
       }
     }
 
-    async function selectChat(chatId, title) {
+    async function selectChat(chatId) {
       activeChatId = chatId;
+      const dialog = currentDialogsMap[chatId] || {};
+      const title = dialog.title || ('Chat ' + chatId);
       document.getElementById('activeChatTitle').innerText = title;
       document.getElementById('activeChatSubtitle').innerText = `ID: ${chatId}`;
       document.getElementById('chatInputArea').classList.remove('hidden');
@@ -822,7 +827,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text })
       });
-      selectChat(activeChatId, document.getElementById('activeChatTitle').innerText);
+      selectChat(activeChatId);
     }
 
     // Account Security Audit Runner
