@@ -1,0 +1,394 @@
+import asyncio
+import io
+import base64
+import logging
+from collections import deque
+from datetime import datetime
+from typing import Dict, Any, List, Optional
+import qrcode
+from telethon import TelegramClient, events
+from telethon.errors import (
+    SessionPasswordNeededError,
+    PhoneCodeInvalidError,
+    PasswordHashInvalidError,
+    PhoneNumberInvalidError,
+    FloodWaitError
+)
+from telethon.tl.functions.account import GetAuthorizationsRequest, GetPrivacyRequest
+from telethon.tl.types import (
+    InputPrivacyKeyPhoneNumber,
+    InputPrivacyKeyStatusTimestamp,
+    PrivacyValueAllowAll,
+    PrivacyValueAllowContacts,
+    PrivacyValueDisallowAll
+)
+from client.config import API_ID, API_HASH, SESSION_FILE
+from client.security.phishing_shield import scan_text_heuristics, scan_with_gemini_ai
+
+logger = logging.getLogger("telegram_engine")
+
+class TelegramEngine:
+    def __init__(self):
+        self.api_id = API_ID
+        self.api_hash = API_HASH
+        self.session_file = SESSION_FILE
+        self.client: Optional[TelegramClient] = None
+        self._phone: Optional[str] = None
+        self._phone_code_hash: Optional[str] = None
+        self._qr_login = None
+        self.recent_threats = deque(maxlen=100)
+        self.websocket_listeners = set()
+        self._loop = None
+        self._is_started = False
+
+    async def initialize(self):
+        """Initializes the Telethon client instance and registers event listeners."""
+        if self._is_started and self.client:
+            return
+
+        self._loop = asyncio.get_running_loop()
+        self.client = TelegramClient(self.session_file, self.api_id, self.api_hash)
+        await self.client.connect()
+        self._is_started = True
+
+        # Register live Cyber-Shield listener
+        @self.client.on(events.NewMessage)
+        async def shield_message_listener(event):
+            try:
+                text = event.raw_text
+                if not text:
+                    return
+
+                # Fast heuristic scan
+                analysis = scan_text_heuristics(text)
+                if analysis.get("risk_score", 0) >= 25:
+                    sender = await event.get_sender()
+                    chat = await event.get_chat()
+                    
+                    sender_name = getattr(sender, "first_name", "") or getattr(chat, "title", "Noma'lum")
+                    chat_title = getattr(chat, "title", sender_name)
+
+                    threat_record = {
+                        "id": f"th_{int(datetime.now().timestamp()*1000)}",
+                        "timestamp": datetime.now().strftime("%H:%M:%S %d.%m.%Y"),
+                        "chat_id": event.chat_id,
+                        "chat_title": chat_title,
+                        "sender_name": sender_name,
+                        "text_snippet": text[:160] + ("..." if len(text) > 160 else ""),
+                        "risk_level": analysis.get("risk_level", "SUSPICIOUS"),
+                        "risk_score": analysis.get("risk_score", 0),
+                        "flags": analysis.get("flags", []),
+                        "categories": analysis.get("categories", []),
+                        "urls": analysis.get("urls", [])
+                    }
+                    self.recent_threats.appendleft(threat_record)
+                    await self.broadcast_threat(threat_record)
+            except Exception as e:
+                logger.error(f"Live shield listener error: {e}")
+
+        logger.info("TelegramEngine initialized and connected.")
+
+    async def broadcast_threat(self, threat: Dict[str, Any]):
+        """Dispatches detected live threat to all active WebSocket clients."""
+        dead_ws = set()
+        for ws in self.websocket_listeners:
+            try:
+                await ws.send_json({"type": "THREAT_ALERT", "data": threat})
+            except Exception:
+                dead_ws.add(ws)
+        self.websocket_listeners -= dead_ws
+
+    async def get_auth_state(self) -> Dict[str, Any]:
+        """Returns the current connection and login status of the client."""
+        if not self.client or not self.client.is_connected():
+            return {"status": "DISCONNECTED", "is_authorized": False}
+
+        is_auth = await self.client.is_user_authorized()
+        if is_auth:
+            me = await self.client.get_me()
+            return {
+                "status": "AUTHENTICATED",
+                "is_authorized": True,
+                "user": {
+                    "id": me.id,
+                    "first_name": me.first_name,
+                    "last_name": me.last_name or "",
+                    "username": me.username or "",
+                    "phone": me.phone or "",
+                    "is_bot": me.bot
+                }
+            }
+
+        if self._phone and self._phone_code_hash:
+            return {"status": "AWAITING_CODE", "phone": self._phone, "is_authorized": False}
+
+        return {"status": "UNAUTHENTICATED", "is_authorized": False}
+
+    async def send_login_code(self, phone: str) -> Dict[str, Any]:
+        """Sends a verification code request to Telegram."""
+        await self.initialize()
+        phone = phone.strip().replace(" ", "").replace("-", "")
+        if not phone.startswith("+"):
+            phone = "+" + phone
+
+        try:
+            req = await self.client.send_code_request(phone)
+            self._phone = phone
+            self._phone_code_hash = req.phone_code_hash
+            return {
+                "success": True,
+                "message": f"{phone} raqamiga Telegram tasdiqlash kodi yuborildi.",
+                "phone": phone
+            }
+        except PhoneNumberInvalidError:
+            return {"success": False, "error": "Telefon raqami noto'g'ri kiritildi."}
+        except FloodWaitError as e:
+            return {"success": False, "error": f"Telegram cheklovi (FloodWait): Iltimos, {e.seconds} soniya kuting."}
+        except Exception as e:
+            return {"success": False, "error": f"Xatolik: {str(e)}"}
+
+    async def submit_login_code(self, code: str) -> Dict[str, Any]:
+        """Submits the SMS/Telegram code to authenticate."""
+        if not self._phone or not self._phone_code_hash:
+            return {"success": False, "error": "Avval telefon raqamiga kod so'rang."}
+
+        try:
+            user = await self.client.sign_in(self._phone, code.strip(), phone_code_hash=self._phone_code_hash)
+            return {
+                "success": True,
+                "status": "AUTHENTICATED",
+                "user": {
+                    "id": user.id,
+                    "first_name": user.first_name,
+                    "username": user.username or ""
+                }
+            }
+        except SessionPasswordNeededError:
+            return {
+                "success": True,
+                "status": "AWAITING_PASSWORD",
+                "message": "Akkauntingizda Ikki bosqichli autentifikatsiya (2FA) yoqilgan. Parolni kiriting."
+            }
+        except PhoneCodeInvalidError:
+            return {"success": False, "error": "Kiritilgan tasdiqlash kodi noto'g'ri!"}
+        except Exception as e:
+            return {"success": False, "error": f"Kirishda xatolik: {str(e)}"}
+
+    async def submit_2fa_password(self, password: str) -> Dict[str, Any]:
+        """Submits 2FA password to complete sign in."""
+        try:
+            user = await self.client.sign_in(password=password.strip())
+            return {
+                "success": True,
+                "status": "AUTHENTICATED",
+                "user": {
+                    "id": user.id,
+                    "first_name": user.first_name,
+                    "username": user.username or ""
+                }
+            }
+        except PasswordHashInvalidError:
+            return {"success": False, "error": "2FA paroli noto'g'ri!"}
+        except Exception as e:
+            return {"success": False, "error": f"2FA xatosi: {str(e)}"}
+
+    async def get_qr_login_data(self) -> Dict[str, Any]:
+        """Generates a QR code for instant mobile Telegram scanning login."""
+        await self.initialize()
+        try:
+            self._qr_login = await self.client.qr_login()
+            url = self._qr_login.url
+
+            # Render QR code image to base64
+            qr = qrcode.QRCode(box_size=7, border=2)
+            qr.add_data(url)
+            qr.make(fit=True)
+            img = qr.make_image(fill_color="#00ffcc", back_color="#0a0f1d")
+
+            buf = io.BytesIO()
+            img.save(buf, format="PNG")
+            b64_qr = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("utf-8")
+
+            return {
+                "success": True,
+                "qr_image": b64_qr,
+                "login_url": url,
+                "expires": self._qr_login.expires.isoformat() if hasattr(self._qr_login, "expires") else None
+            }
+        except Exception as e:
+            return {"success": False, "error": f"QR kod yaratishda xatolik: {str(e)}"}
+
+    async def check_qr_login_status(self) -> Dict[str, Any]:
+        """Checks if the user scanned the QR code."""
+        if not self._qr_login:
+            return {"success": False, "authorized": False}
+        try:
+            user = await self._qr_login.wait(timeout=2)
+            return {
+                "success": True,
+                "authorized": True,
+                "user": {
+                    "id": user.id,
+                    "first_name": user.first_name,
+                    "username": user.username or ""
+                }
+            }
+        except SessionPasswordNeededError:
+            return {"success": True, "authorized": False, "needs_password": True}
+        except asyncio.TimeoutError:
+            return {"success": True, "authorized": False}
+        except Exception as e:
+            return {"success": False, "authorized": False, "error": str(e)}
+
+    async def logout(self) -> Dict[str, Any]:
+        """Logs out and clears session."""
+        if self.client:
+            if await self.client.is_user_authorized():
+                await self.client.log_out()
+            await self.client.disconnect()
+        self._phone = None
+        self._phone_code_hash = None
+        self._is_started = False
+        return {"success": True, "message": "Akkauntdan muvaffaqiyatli chiqildi."}
+
+    async def run_security_audit(self) -> Dict[str, Any]:
+        """Comprehensive cybersecurity audit of the connected Telegram account."""
+        if not self.client or not await self.client.is_user_authorized():
+            return {"success": False, "error": "Avval Telegram akkauntingizga kiring."}
+
+        score = 100
+        vulnerabilities = []
+        recommendations = []
+        sessions_info = []
+
+        try:
+            # 1. Active Authorizations / Sessions
+            auths = await self.client(GetAuthorizationsRequest())
+            for a in auths.authorizations:
+                s_dict = {
+                    "hash": a.hash,
+                    "device_model": a.device_model,
+                    "platform": a.platform,
+                    "system_version": a.system_version,
+                    "ip": a.ip,
+                    "country": a.country,
+                    "region": a.region,
+                    "date_active": a.date_active.strftime("%d.%m.%Y %H:%M") if a.date_active else "Noma'lum",
+                    "is_current": a.current
+                }
+                sessions_info.append(s_dict)
+
+            if len(sessions_info) > 4:
+                score -= 15
+                vulnerabilities.append(f"Akkauntga {len(sessions_info)} ta turli qurilma ulangan. Eski sessiyalar xavf tug'dirishi mumkin.")
+                recommendations.append("Foydalanilmayotgan eski qurilma sessiyalarini 'Sozlamalar -> Qurilmalar' orqali o'chirib tashlang.")
+
+            # 2. Check Privacy Settings (Phone Number)
+            try:
+                phone_privacy = await self.client(GetPrivacyRequest(InputPrivacyKeyPhoneNumber()))
+                is_phone_public = any(isinstance(r, PrivacyValueAllowAll) for r in phone_privacy.rules)
+                if is_phone_public:
+                    score -= 25
+                    vulnerabilities.append("Telefon raqamingiz HAMMAGA (Public) ochiq ko'rinmoqda! Bu profilingizni osonlikcha topish va fishing nishoni qilishga imkon beradi.")
+                    recommendations.append("Telefon raqam ko'rinishini 'Faqat kontaktlar' (My Contacts) yoki 'Hech kim' (Nobody) ga o'zgartiring.")
+            except Exception as e:
+                logger.warning(f"Phone privacy check warning: {e}")
+
+            # 3. Check Privacy Settings (Last Seen)
+            try:
+                last_seen_privacy = await self.client(GetPrivacyRequest(InputPrivacyKeyStatusTimestamp()))
+                is_last_seen_public = any(isinstance(r, PrivacyValueAllowAll) for r in last_seen_privacy.rules)
+                if is_last_seen_public:
+                    score -= 10
+                    vulnerabilities.append("Oxirgi faollik vaqtingiz (Last Seen) barcha foydalanuvchilarga ko'rinmoqda. Bu orqali qachon uxlayotganingiz yoki bo'sh vaqtingizni tahlil qilish mumkin.")
+                    recommendations.append("So'nggi faollikni 'Faqat kontaktlarim'ga cheklang.")
+            except Exception as e:
+                logger.warning(f"Last seen privacy check warning: {e}")
+
+        except Exception as e:
+            logger.error(f"Security audit execution error: {e}")
+
+        score = max(score, 20)
+
+        if score >= 85:
+            grade = "A (A'lo)"
+            level = "Xavfsiz va himoyalangan"
+        elif score >= 65:
+            grade = "B (Yaxshi)"
+            level = "O'rtacha himoya (kuchaytirish tavsiya etiladi)"
+        else:
+            grade = "C (Xavfli)"
+            level = "Yuqori xavf mavjud! Kiber-gigiyena qoidalariga rioya qiling"
+
+        return {
+            "success": True,
+            "security_score": score,
+            "grade": grade,
+            "level": level,
+            "total_sessions": len(sessions_info),
+            "sessions": sessions_info,
+            "vulnerabilities": vulnerabilities,
+            "recommendations": recommendations,
+            "audit_time": datetime.now().strftime("%d.%m.%Y %H:%M:%S")
+        }
+
+    async def get_dialogs_list(self, limit: int = 30) -> List[Dict[str, Any]]:
+        """Returns recent dialogs with unread counts and security status."""
+        if not self.client or not await self.client.is_user_authorized():
+            return []
+
+        dialogs = await self.client.get_dialogs(limit=limit)
+        results = []
+        for d in dialogs:
+            preview = d.message.message if d.message and d.message.message else "[Media/Fayl]"
+            # fast scan preview
+            analysis = scan_text_heuristics(preview)
+            results.append({
+                "id": d.id,
+                "title": d.title or "Noma'lum Chat",
+                "unread_count": d.unread_count,
+                "is_user": d.is_user,
+                "is_group": d.is_group,
+                "is_channel": d.is_channel,
+                "date": d.date.strftime("%H:%M") if d.date else "",
+                "preview": preview[:60],
+                "security_flag": analysis.get("risk_level", "SAFE")
+            })
+        return results
+
+    async def get_chat_messages(self, chat_id: int, limit: int = 40) -> List[Dict[str, Any]]:
+        """Returns messages in a chat, each scanned for security threats."""
+        if not self.client or not await self.client.is_user_authorized():
+            return []
+
+        messages = await self.client.get_messages(chat_id, limit=limit)
+        results = []
+        for m in reversed(messages):
+            text = m.raw_text or ""
+            scan = scan_text_heuristics(text)
+            results.append({
+                "id": m.id,
+                "date": m.date.strftime("%H:%M %d.%m") if m.date else "",
+                "sender_id": m.sender_id,
+                "is_outgoing": m.out,
+                "text": text,
+                "has_media": bool(m.media),
+                "risk_level": scan.get("risk_level", "SAFE"),
+                "risk_score": scan.get("risk_score", 0),
+                "flags": scan.get("flags", [])
+            })
+        return results
+
+    async def send_chat_message(self, chat_id: int, text: str) -> Dict[str, Any]:
+        """Sends a message to the specified chat."""
+        if not self.client or not await self.client.is_user_authorized():
+            return {"success": False, "error": "Tizimga kirmagansiz."}
+
+        try:
+            sent = await self.client.send_message(chat_id, text)
+            return {"success": True, "message_id": sent.id}
+        except Exception as e:
+            return {"success": False, "error": str(e)}
+
+# Global Singleton Instance
+telegram_engine = TelegramEngine()

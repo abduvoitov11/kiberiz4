@@ -11,3 +11,7 @@ venv/
 bot/data/
 data/
 anon_sos_reports.json
+
+client/data/
+*.session
+*.session-journal
