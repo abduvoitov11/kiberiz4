@@ -54,6 +54,11 @@ class TextScanRequest(BaseModel):
     text: str
     deep_ai: bool = False
 
+class ProfileUpdateRequest(BaseModel):
+    first_name: str
+    last_name: Optional[str] = ""
+    about: Optional[str] = ""
+
 @app.get("/", response_class=HTMLResponse)
 async def serve_index():
     template_path = BASE_DIR / "templates" / "index.html"
@@ -160,6 +165,35 @@ async def scan_audio(file: UploadFile = File(...)):
     finally:
         if os.path.exists(tmp_path):
             os.remove(tmp_path)
+
+@app.get("/api/profile/full")
+async def get_profile_full():
+    return await telegram_engine.get_full_user_profile()
+
+@app.post("/api/profile/update")
+async def update_profile(req: ProfileUpdateRequest):
+    return await telegram_engine.update_profile(req.first_name, req.last_name, req.about)
+
+@app.post("/api/profile/photo")
+async def update_profile_photo(file: UploadFile = File(...)):
+    suffix = os.path.splitext(file.filename)[1] or ".jpg"
+    with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp_file:
+        shutil.copyfileobj(file.file, tmp_file)
+        tmp_path = tmp_file.name
+    try:
+        res = await telegram_engine.update_profile_photo(tmp_path)
+        return res
+    finally:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
+
+@app.get("/api/storage/info")
+async def get_storage_info():
+    return telegram_engine.get_storage_stats()
+
+@app.post("/api/storage/clear-cache")
+async def clear_storage_cache():
+    return telegram_engine.clear_cache()
 
 @app.websocket("/ws/live-shield")
 async def websocket_live_shield(websocket: WebSocket):

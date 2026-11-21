@@ -2,6 +2,7 @@ import asyncio
 import io
 import base64
 import logging
+from pathlib import Path
 from collections import deque
 from datetime import datetime
 from typing import Dict, Any, List, Optional, Tuple
@@ -23,7 +24,7 @@ from telethon.tl.types import (
     PrivacyValueAllowContacts,
     PrivacyValueDisallowAll
 )
-from client.config import API_ID, API_HASH, SESSION_FILE, MEDIA_CACHE_DIR, GEMINI_KEYS, GEMINI_MODELS
+from client.config import API_ID, API_HASH, SESSION_FILE, MEDIA_CACHE_DIR, DATA_DIR, GEMINI_KEYS, GEMINI_MODELS
 from client.security.phishing_shield import scan_text_heuristics, scan_with_gemini_ai
 
 logger = logging.getLogger("telegram_engine")
@@ -641,6 +642,96 @@ Ushbu chatdagi xavf darajasini tezkor bahola:
         try:
             sent = await self.client.send_message(chat_id, text)
             return {"success": True, "message_id": sent.id}
+        except Exception as e:
+            return {"success": False, "error": str(e)}
+
+    def get_storage_stats(self) -> Dict[str, Any]:
+        """Calculates storage and cache usage."""
+        cache_files = [f for f in MEDIA_CACHE_DIR.glob("*") if f.is_file()]
+        total_cache_bytes = sum(f.stat().st_size for f in cache_files)
+        session_path = Path(f"{self.session_file}.session")
+        session_bytes = session_path.stat().st_size if session_path.exists() else 0
+        return {
+            "cache_files_count": len(cache_files),
+            "cache_size_bytes": total_cache_bytes,
+            "cache_size_mb": round(total_cache_bytes / (1024 * 1024), 2),
+            "session_size_kb": round(session_bytes / 1024, 2),
+            "data_dir": str(DATA_DIR)
+        }
+
+    def clear_cache(self) -> Dict[str, Any]:
+        """Clears media cache folder."""
+        cleared_files = 0
+        cleared_bytes = 0
+        for f in MEDIA_CACHE_DIR.glob("*"):
+            if f.is_file():
+                try:
+                    cleared_bytes += f.stat().st_size
+                    f.unlink()
+                    cleared_files += 1
+                except Exception:
+                    pass
+        return {
+            "success": True,
+            "cleared_files": cleared_files,
+            "cleared_mb": round(cleared_bytes / (1024 * 1024), 2)
+        }
+
+    async def update_profile(self, first_name: str, last_name: str = "", about: str = "") -> Dict[str, Any]:
+        """Updates user's first name, last name, and bio."""
+        if not self.client or not await self.client.is_user_authorized():
+            return {"success": False, "error": "Avval Telegramga kiring"}
+        try:
+            from telethon.tl.functions.account import UpdateProfileRequest
+            await self.client(UpdateProfileRequest(
+                first_name=first_name.strip(),
+                last_name=last_name.strip() if last_name else "",
+                about=about.strip() if about else ""
+            ))
+            me = await self.client.get_me()
+            self._current_user = me
+            return {"success": True, "message": "Profil muvaffaqiyatli yangilandi!"}
+        except Exception as e:
+            return {"success": False, "error": str(e)}
+
+    async def update_profile_photo(self, file_path: str) -> Dict[str, Any]:
+        """Uploads and sets a new profile photo."""
+        if not self.client or not await self.client.is_user_authorized():
+            return {"success": False, "error": "Avval Telegramga kiring"}
+        try:
+            file = await self.client.upload_file(file_path)
+            from telethon.tl.functions.photos import UploadProfilePhotoRequest
+            await self.client(UploadProfilePhotoRequest(file=file))
+            # Invalidate cached avatar
+            me = await self.client.get_me()
+            self._current_user = me
+            cache_file = MEDIA_CACHE_DIR / f"avatar_{me.id}.jpg"
+            if cache_file.exists():
+                cache_file.unlink()
+            return {"success": True, "message": "Profil rasmi muvaffaqiyatli o'zgartirildi!"}
+        except Exception as e:
+            return {"success": False, "error": str(e)}
+
+    async def get_full_user_profile(self) -> Dict[str, Any]:
+        """Fetches full user profile details including bio and stats."""
+        if not self.client or not await self.client.is_user_authorized():
+            return {"success": False, "error": "Avval Telegramga kiring"}
+        try:
+            me = await self.client.get_me()
+            from telethon.tl.functions.users import GetFullUserRequest
+            full_user = await self.client(GetFullUserRequest(me))
+            about = getattr(full_user.full_user, "about", "") or ""
+            return {
+                "success": True,
+                "id": me.id,
+                "first_name": me.first_name or "",
+                "last_name": me.last_name or "",
+                "username": me.username or "",
+                "phone": me.phone or "",
+                "bio": about,
+                "has_photo": bool(getattr(me, "photo", None)),
+                "avatar_url": f"/api/avatar/{me.id}" if getattr(me, "photo", None) else None
+            }
         except Exception as e:
             return {"success": False, "error": str(e)}
 
