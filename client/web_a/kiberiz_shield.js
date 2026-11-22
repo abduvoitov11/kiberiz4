@@ -339,6 +339,15 @@
         </button>
         <div id="kiberiz-audit-result" style="margin-top: 10px; font-size: 12px; color: #cbd5e1; display: none;"></div>
       </div>
+
+      <div class="kiberiz-card" style="border-color: rgba(239, 68, 68, 0.4); background: rgba(30, 20, 35, 0.6);">
+        <div class="kiberiz-card-title" style="color: #f87171;">🚪 Hisobdan Chiqish (Log Out)</div>
+        <p style="font-size: 12px; color: #94a3b8; margin-bottom: 12px;">Telegram hisobidan xavfsiz chiqish va barcha faol mahalliy sessiyalarni yakunlash:</p>
+        <button class="kiberiz-btn" id="kiberiz-logout-btn" style="background: #dc2626; border: 1px solid #ef4444; color: white;">
+          🚪 Chiqish (Log Out)
+        </button>
+        <div id="kiberiz-logout-result" style="margin-top: 10px; font-size: 12px; display: none;"></div>
+      </div>
     </div>
   `;
   document.body.appendChild(modal);
@@ -472,6 +481,32 @@
       auditResult.innerHTML = `<span style="color: #ef4444;">Audit xatosi: ${err.message}</span>`;
     }
   });
+
+  // Log Out handler
+  const logoutBtn = document.getElementById('kiberiz-logout-btn');
+  const logoutResult = document.getElementById('kiberiz-logout-result');
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', async () => {
+      if (!confirm('Haqiqatan ham ushbu Telegram akkauntidan chiqmoqchimisiz?')) return;
+      logoutBtn.disabled = true;
+      logoutBtn.innerHTML = '⏳ Chiqilmoqda...';
+      try {
+        await fetch('/api/auth/logout', { method: 'POST' });
+        localStorage.clear();
+        sessionStorage.clear();
+        logoutResult.style.display = 'block';
+        logoutResult.innerHTML = '<span style="color: #10b981;">✅ Sessiya yakunlandi. Qayta yo\'naltirilmoqda...</span>';
+        setTimeout(() => {
+          window.location.href = '/';
+        }, 600);
+      } catch (err) {
+        logoutBtn.disabled = false;
+        logoutBtn.innerHTML = '🚪 Chiqish (Log Out)';
+        logoutResult.style.display = 'block';
+        logoutResult.innerHTML = `<span style="color: #ef4444;">Xatolik: ${err.message}</span>`;
+      }
+    });
+  }
 
   // =================================================================
   // REAL-TIME CHAT THREAT SCANNER & INSTANT MESSAGE SHIELD
