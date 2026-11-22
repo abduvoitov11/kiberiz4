@@ -483,7 +483,15 @@ class TelegramEngine:
             elif m.audio:
                 media_type = "audio"
             elif m.video:
-                media_type = "video"
+                is_round = False
+                if getattr(m, "video_note", False):
+                    is_round = True
+                elif m.document and hasattr(m.document, "attributes"):
+                    for attr in m.document.attributes:
+                        if getattr(attr, "round_message", False):
+                            is_round = True
+                            break
+                media_type = "round_video" if is_round else "video"
             elif m.document and hasattr(m.document, "mime_type"):
                 mime = m.document.mime_type
                 if mime.startswith("image/"):
@@ -491,7 +499,13 @@ class TelegramEngine:
                 elif mime.startswith("audio/"):
                     media_type = "audio"
                 elif mime.startswith("video/"):
-                    media_type = "video"
+                    is_round = False
+                    if hasattr(m.document, "attributes"):
+                        for attr in m.document.attributes:
+                            if getattr(attr, "round_message", False):
+                                is_round = True
+                                break
+                    media_type = "round_video" if is_round else "video"
                 else:
                     media_type = "document"
 
@@ -549,8 +563,11 @@ class TelegramEngine:
             if not msg or not msg.media:
                 return None
 
-            downloaded = await self.client.download_media(msg, file=bytes)
-            if not downloaded:
+            downloaded_path = await asyncio.wait_for(
+                self.client.download_media(msg, file=str(cache_file)),
+                timeout=18.0
+            )
+            if not downloaded_path or not cache_file.exists() or cache_file.stat().st_size == 0:
                 return None
 
             mime_type = "image/jpeg"
@@ -565,9 +582,8 @@ class TelegramEngine:
             elif msg.document and hasattr(msg.document, "mime_type"):
                 mime_type = msg.document.mime_type
 
-            cache_file.write_bytes(downloaded)
             meta_file.write_text(mime_type)
-            return downloaded, mime_type
+            return cache_file.read_bytes(), mime_type
         except Exception as e:
             logger.error(f"Error downloading media {chat_id}/{message_id}: {e}")
             return None

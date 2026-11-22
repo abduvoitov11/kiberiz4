@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Telegram Web — KiberIz-4 Official UI</title>
+  <title>KiberIz — Kiber-Xavfsiz Xabarlar Platformasi</title>
+  <link rel="icon" type="image/svg+xml" href="/static/kiberiz_logo.svg">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -87,18 +88,18 @@
       background: rgba(45, 45, 45, 0.75);
       border-color: rgba(255, 255, 255, 0.15);
     }
-    /* Message Bubbles */
+    /* Message Bubbles - Modern Telegram Geometry */
     .bubble-in {
       background-color: #212121;
-      border-radius: 18px 18px 18px 4px;
-      border: 1px solid rgba(255, 255, 255, 0.05);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+      border-radius: 15px 15px 15px 4px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
     }
     .bubble-out {
-      background-color: #8774e1;
-      border-radius: 18px 18px 4px 18px;
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      box-shadow: 0 4px 16px rgba(135, 116, 225, 0.35);
+      background-color: #766ac8;
+      border-radius: 15px 15px 4px 15px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
     }
     .bubble-danger {
       border-left: 3.5px solid #ff4b4b;
@@ -141,21 +142,27 @@
     <div id="viewChatList" class="flex-1 flex flex-col overflow-hidden">
       
       <!-- Top Search & Hamburger Header -->
-      <div class="h-14 px-3.5 flex items-center gap-2 border-b border-white/5 shrink-0">
-        <button onclick="toggleHamburgerMenu(event)" title="Menyu" class="w-10 h-10 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
+      <div class="h-14 px-3 flex items-center gap-2 border-b border-white/5 shrink-0">
+        <button onclick="toggleHamburgerMenu(event)" title="Menyu" class="w-9 h-9 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95 shrink-0">
           <i data-lucide="menu" class="w-5 h-5"></i>
         </button>
 
+        <!-- KiberIz Logo Badge -->
+        <a href="/" title="KiberIz Messenger" class="flex items-center gap-1.5 shrink-0 group">
+          <img src="/static/kiberiz_logo.svg" alt="KiberIz Logo" class="w-7 h-7 drop-shadow-[0_0_8px_rgba(0,255,204,0.5)] group-hover:scale-105 transition-transform">
+          <span class="font-extrabold text-sm tracking-tight bg-gradient-to-r from-[#00ffcc] to-[#8774e1] bg-clip-text text-transparent hidden sm:inline">KiberIz</span>
+        </a>
+
         <div class="flex-1 relative">
-          <i data-lucide="search" class="w-4 h-4 text-[#aaaaaa] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-          <input id="searchInput" type="text" placeholder="Search" oninput="filterDialogs(this.value)" class="w-full h-9 pl-9 pr-8 liquid-input text-xs font-medium text-[#f5f5f5] placeholder-[#aaaaaa] rounded-full focus:outline-none">
-          <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-[#aaaaaa] hover:text-white">
-            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          <i data-lucide="search" class="w-4 h-4 text-[#aaaaaa] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="searchInput" type="text" placeholder="Qidiruv" oninput="filterDialogs(this.value)" class="w-full h-8 pl-8 pr-7 liquid-input text-xs font-medium text-[#f5f5f5] placeholder-[#aaaaaa] rounded-full focus:outline-none">
+          <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-[#aaaaaa] hover:text-white">
+            <i data-lucide="x" class="w-3 h-3"></i>
           </button>
         </div>
 
         <!-- User Avatar Circle (Click to open Settings) -->
-        <button id="topBarAvatarBtn" onclick="openSettingsView()" title="Sozlamalar va Profil" class="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-sm bg-gradient-to-tr from-[#8774e1] to-[#6b52d7] shadow-md hover:scale-105 transition-all overflow-hidden">
+        <button id="topBarAvatarBtn" onclick="openSettingsView()" title="KiberIz Sozlamalar va Profil" class="w-9 h-9 rounded-full flex items-center justify-center text-white font-bold text-xs bg-gradient-to-tr from-[#8774e1] to-[#6b52d7] shadow-md hover:scale-105 transition-all overflow-hidden shrink-0">
           <span id="topBarAvatarInitial">T</span>
         </button>
       </div>
@@ -443,64 +450,7 @@
             </div>
           </div>
 
-          <!-- GROUP 3: Telegram Services (Matches Image 19) -->
-          <div class="liquid-card rounded-2xl overflow-hidden divide-y divide-white/5 text-xs">
-            <div onclick="showToast('Telegram Premium: All features active!', 'star')" class="p-3.5 flex items-center gap-3.5 hover:bg-white/5 cursor-pointer transition-colors">
-              <div class="w-8 h-8 rounded-xl bg-purple-500/20 text-[#8774e1] flex items-center justify-center shrink-0">
-                <i data-lucide="star" class="w-4 h-4 fill-current"></i>
-              </div>
-              <div class="flex-1 font-semibold text-[#f5f5f5]">Telegram Premium</div>
-              <i data-lucide="chevron-right" class="w-4 h-4 text-[#aaaaaa]"></i>
-            </div>
 
-            <div onclick="showToast('My Stars: 0 ⭐')" class="p-3.5 flex items-center gap-3.5 hover:bg-white/5 cursor-pointer transition-colors">
-              <div class="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
-                <i data-lucide="sparkles" class="w-4 h-4"></i>
-              </div>
-              <div class="flex-1 font-semibold text-[#f5f5f5]">My Stars</div>
-              <span class="text-[#aaaaaa] font-mono">0 ⭐</span>
-            </div>
-
-            <div onclick="showToast('Gram Earnings: 0 💎')" class="p-3.5 flex items-center gap-3.5 hover:bg-white/5 cursor-pointer transition-colors">
-              <div class="w-8 h-8 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center shrink-0">
-                <i data-lucide="trending-up" class="w-4 h-4"></i>
-              </div>
-              <div class="flex-1 font-semibold text-[#f5f5f5]">Gram Earnings</div>
-              <span class="text-[#aaaaaa] font-mono">0 💎</span>
-            </div>
-
-            <div onclick="showToast('Send a Gift to Friends!')" class="p-3.5 flex items-center gap-3.5 hover:bg-white/5 cursor-pointer transition-colors">
-              <div class="w-8 h-8 rounded-xl bg-orange-500/20 text-orange-400 flex items-center justify-center shrink-0">
-                <i data-lucide="gift" class="w-4 h-4"></i>
-              </div>
-              <div class="flex-1 font-semibold text-[#f5f5f5]">Send a Gift</div>
-              <i data-lucide="chevron-right" class="w-4 h-4 text-[#aaaaaa]"></i>
-            </div>
-          </div>
-
-          <!-- GROUP 4: Support & Legal (Matches Image 19) -->
-          <div class="liquid-card rounded-2xl overflow-hidden divide-y divide-white/5 text-xs">
-            <div onclick="showToast('Telegram Support Chat')" class="p-3.5 flex items-center gap-3.5 hover:bg-white/5 cursor-pointer transition-colors">
-              <div class="w-8 h-8 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center shrink-0">
-                <i data-lucide="message-circle" class="w-4 h-4"></i>
-              </div>
-              <div class="flex-1 font-semibold text-[#f5f5f5]">Ask a Question</div>
-            </div>
-
-            <div onclick="window.open('https://telegram.org/faq', '_blank')" class="p-3.5 flex items-center gap-3.5 hover:bg-white/5 cursor-pointer transition-colors">
-              <div class="w-8 h-8 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center shrink-0">
-                <i data-lucide="help-circle" class="w-4 h-4"></i>
-              </div>
-              <div class="flex-1 font-semibold text-[#f5f5f5]">Telegram FAQ</div>
-            </div>
-
-            <div onclick="window.open('https://telegram.org/privacy', '_blank')" class="p-3.5 flex items-center gap-3.5 hover:bg-white/5 cursor-pointer transition-colors">
-              <div class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
-                <i data-lucide="shield" class="w-4 h-4"></i>
-              </div>
-              <div class="flex-1 font-semibold text-[#f5f5f5]">Privacy Policy</div>
-            </div>
-          </div>
 
           <!-- Log Out Button -->
           <div class="liquid-card rounded-2xl overflow-hidden text-xs">
@@ -523,7 +473,7 @@
       <div id="subViewEditProfile" class="hidden flex-1 flex flex-col overflow-hidden">
         <div class="h-14 px-3 flex items-center justify-between border-b border-white/5 shrink-0">
           <div class="flex items-center gap-2">
-            <button onclick="backToSettingsMain()" title="Back" class="w-10 h-10 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
+            <button onclick="backToSettingsMain()" title="Go back" class="w-10 h-10 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
               <i data-lucide="arrow-left" class="w-5 h-5"></i>
             </button>
             <h3 class="text-sm font-bold text-[#f5f5f5]">Edit profile</h3>
@@ -588,7 +538,7 @@
               <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8774e1] font-mono text-xs">@</span>
               <input type="text" id="editSubUsername" value="Torabek_Abduvoitov" class="w-full h-10 pl-8 pr-3 liquid-input rounded-xl text-xs text-white font-mono placeholder-[#aaaaaa] focus:outline-none">
             </div>
-            <p class="text-[11px] text-[#aaaaaa] mt-1 leading-relaxed">You can choose a username on Telegram. If you do, people will be able to find you by this username and contact you without knowing your phone number.</p>
+            <p class="text-[11px] text-[#aaaaaa] mt-1 leading-relaxed">You can choose a username on KiberIz. If you do, people will be able to find you by this username and contact you without knowing your phone number.</p>
           </div>
 
           <button onclick="saveEditProfile()" class="w-full py-2.5 rounded-xl bg-[#8774e1] hover:bg-[#7c69ef] text-white font-bold text-xs transition-all shadow-md shadow-purple-500/25 mt-2">
@@ -603,7 +553,7 @@
       <div id="subViewGeneral" class="hidden flex-1 flex flex-col overflow-hidden">
         <div class="h-14 px-3 flex items-center justify-between border-b border-white/5 shrink-0">
           <div class="flex items-center gap-2">
-            <button onclick="backToSettingsMain()" title="Back" class="w-10 h-10 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
+            <button onclick="backToSettingsMain()" title="Go back" class="w-10 h-10 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
               <i data-lucide="arrow-left" class="w-5 h-5"></i>
             </button>
             <h3 class="text-sm font-bold text-[#f5f5f5]">General</h3>
@@ -706,7 +656,7 @@
       <div id="subViewPrivacy" class="hidden flex-1 flex flex-col overflow-hidden">
         <div class="h-14 px-3 flex items-center justify-between border-b border-white/5 shrink-0">
           <div class="flex items-center gap-2">
-            <button onclick="backToSettingsMain()" title="Back" class="w-10 h-10 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
+            <button onclick="backToSettingsMain()" title="Go back" class="w-10 h-10 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
               <i data-lucide="arrow-left" class="w-5 h-5"></i>
             </button>
             <h3 class="text-sm font-bold text-[#f5f5f5]">Privacy and Security</h3>
@@ -841,7 +791,7 @@
       <div id="subViewNotifications" class="hidden flex-1 flex flex-col overflow-hidden">
         <div class="h-14 px-3 flex items-center justify-between border-b border-white/5 shrink-0">
           <div class="flex items-center gap-2">
-            <button onclick="backToSettingsMain()" title="Back" class="w-10 h-10 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
+            <button onclick="backToSettingsMain()" title="Go back" class="w-10 h-10 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
               <i data-lucide="arrow-left" class="w-5 h-5"></i>
             </button>
             <h3 class="text-sm font-bold text-[#f5f5f5]">Notifications</h3>
@@ -915,7 +865,7 @@
           <div class="liquid-card rounded-2xl p-4 space-y-2.5">
             <span class="font-semibold text-[#aaaaaa] block mb-1">Other</span>
             <label class="flex items-center justify-between cursor-pointer py-1">
-              <span class="text-white">Contact joined Telegram</span>
+              <span class="text-white">Kontakt KiberIzga qo'shildi</span>
               <input type="checkbox" id="notifContactJoined" onchange="showToast('Contact joined alerts updated')" class="accent-[#8774e1] w-4 h-4 rounded">
             </label>
             <label class="flex items-center justify-between cursor-pointer py-1">
@@ -932,7 +882,7 @@
       <div id="subViewDataStorage" class="hidden flex-1 flex flex-col overflow-hidden">
         <div class="h-14 px-3 flex items-center justify-between border-b border-white/5 shrink-0">
           <div class="flex items-center gap-2">
-            <button onclick="backToSettingsMain()" title="Back" class="w-10 h-10 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
+            <button onclick="backToSettingsMain()" title="Go back" class="w-10 h-10 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
               <i data-lucide="arrow-left" class="w-5 h-5"></i>
             </button>
             <h3 class="text-sm font-bold text-[#f5f5f5]">Data and Storage</h3>
@@ -1032,7 +982,7 @@
       <div id="subViewChatFolders" class="hidden flex-1 flex flex-col overflow-hidden">
         <div class="h-14 px-3 flex items-center justify-between border-b border-white/5 shrink-0">
           <div class="flex items-center gap-2">
-            <button onclick="backToSettingsMain()" title="Back" class="w-10 h-10 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
+            <button onclick="backToSettingsMain()" title="Go back" class="w-10 h-10 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
               <i data-lucide="arrow-left" class="w-5 h-5"></i>
             </button>
             <h3 class="text-sm font-bold text-[#f5f5f5]">Chat Folders</h3>
@@ -1092,7 +1042,7 @@
       <div id="subViewAnimations" class="hidden flex-1 flex flex-col overflow-hidden">
         <div class="h-14 px-3 flex items-center justify-between border-b border-white/5 shrink-0">
           <div class="flex items-center gap-2">
-            <button onclick="backToSettingsMain()" title="Back" class="w-10 h-10 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
+            <button onclick="backToSettingsMain()" title="Go back" class="w-10 h-10 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
               <i data-lucide="arrow-left" class="w-5 h-5"></i>
             </button>
             <h3 class="text-sm font-bold text-[#f5f5f5]">Animations and Performance</h3>
@@ -1139,7 +1089,7 @@
       <div id="subViewStickers" class="hidden flex-1 flex flex-col overflow-hidden">
         <div class="h-14 px-3 flex items-center justify-between border-b border-white/5 shrink-0">
           <div class="flex items-center gap-2">
-            <button onclick="backToSettingsMain()" title="Back" class="w-10 h-10 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
+            <button onclick="backToSettingsMain()" title="Go back" class="w-10 h-10 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
               <i data-lucide="arrow-left" class="w-5 h-5"></i>
             </button>
             <h3 class="text-sm font-bold text-[#f5f5f5]">Stickers</h3>
@@ -1219,7 +1169,7 @@
       <div id="subViewShortcuts" class="hidden flex-1 flex flex-col overflow-hidden">
         <div class="h-14 px-3 flex items-center justify-between border-b border-white/5 shrink-0">
           <div class="flex items-center gap-2">
-            <button onclick="backToSettingsMain()" title="Back" class="w-10 h-10 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
+            <button onclick="backToSettingsMain()" title="Go back" class="w-10 h-10 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
               <i data-lucide="arrow-left" class="w-5 h-5"></i>
             </button>
             <h3 class="text-sm font-bold text-[#f5f5f5]">Keyboard Shortcuts</h3>
@@ -1352,7 +1302,7 @@
       <div id="subViewSessions" class="hidden flex-1 flex flex-col overflow-hidden">
         <div class="h-14 px-3 flex items-center justify-between border-b border-white/5 shrink-0">
           <div class="flex items-center gap-2">
-            <button onclick="backToSettingsMain()" title="Back" class="w-10 h-10 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
+            <button onclick="backToSettingsMain()" title="Go back" class="w-10 h-10 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
               <i data-lucide="arrow-left" class="w-5 h-5"></i>
             </button>
             <h3 class="text-sm font-bold text-[#f5f5f5]">Active Sessions</h3>
@@ -1370,7 +1320,7 @@
                 </div>
                 <div>
                   <h5 class="font-bold text-white text-xs">Chrome 154</h5>
-                  <p class="text-[11px] text-[#aaaaaa]">Telegram Web 13.0.2 A, Linux</p>
+                  <p class="text-[11px] text-[#aaaaaa]">KiberIz Web v4.2 Pro, Linux</p>
                   <p class="text-[10px] text-[#8774e1]">Tashkent, Uzbekistan</p>
                 </div>
               </div>
@@ -1434,7 +1384,7 @@
       <div id="subViewLanguage" class="hidden flex-1 flex flex-col overflow-hidden">
         <div class="h-14 px-3 flex items-center justify-between border-b border-white/5 shrink-0">
           <div class="flex items-center gap-2">
-            <button onclick="backToSettingsMain()" title="Back" class="w-10 h-10 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
+            <button onclick="backToSettingsMain()" title="Go back" class="w-10 h-10 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
               <i data-lucide="arrow-left" class="w-5 h-5"></i>
             </button>
             <h3 class="text-sm font-bold text-[#f5f5f5]">Language</h3>
@@ -1555,9 +1505,9 @@
       <span>Tezkor Havola Tahlili</span>
     </button>
 
-    <a href="/" class="w-full px-3 py-2 rounded-xl bg-[#8774e1]/15 hover:bg-[#8774e1]/30 flex items-center gap-3 text-xs text-[#8774e1] font-semibold transition-colors">
+    <a href="/web_a" class="w-full px-3 py-2 rounded-xl bg-[#8774e1]/15 hover:bg-[#8774e1]/30 flex items-center gap-3 text-xs text-[#8774e1] font-semibold transition-colors">
       <i data-lucide="globe" class="w-4 h-4 text-[#8774e1]"></i>
-      <span>Telegram Web A (Rasmiy)</span>
+      <span>KiberIz Web A Versiyasi</span>
     </a>
 
     <div class="h-[1px] bg-white/5 my-1"></div>
@@ -1573,9 +1523,9 @@
   <!-- ============================================================ -->
   <main id="mainChatArea" class="hidden md:flex flex-1 h-full liquid-panel rounded-3xl flex-col relative overflow-hidden select-none transition-all duration-200">
     
-    <!-- Chat Wallpaper Background Backdrop Layer (Fixed position behind messages) -->
-    <div id="chatWallpaperBackdrop" class="absolute inset-0 pointer-events-none z-0 tg-official-bg transition-all duration-300"></div>
-    <div id="chatWallpaperDimmer" class="absolute inset-0 pointer-events-none z-0 bg-black/40 transition-opacity duration-200"></div>
+    <!-- Chat Wallpaper Background Backdrop Layer (Fixed GPU isolated layer) -->
+    <div id="chatWallpaperBackdrop" class="absolute inset-0 pointer-events-none z-0 tg-official-bg" style="will-change: transform; transform: translateZ(0);"></div>
+    <div id="chatWallpaperDimmer" class="absolute inset-0 pointer-events-none z-0 bg-black/10 transition-opacity duration-200" style="will-change: opacity; transform: translateZ(0);"></div>
 
     <!-- Floating Chat Header (Image 0 & 1 exact style) -->
     <div id="chatHeader" class="h-14 px-3.5 bg-[#212121]/85 backdrop-blur-xl border-b border-white/5 flex items-center justify-between shrink-0 relative z-10">
@@ -1626,13 +1576,17 @@
     </div>
 
     <!-- Messages Container (With Fixed Wallpaper & Smooth Floating Bubbles) -->
-    <div id="messagesArea" onscroll="handleMessagesScroll()" class="flex-1 relative z-[1] bg-transparent overflow-y-auto custom-scrollbar p-3 md:px-8 space-y-3">
+    <div id="messagesArea" onscroll="handleMessagesScroll()" class="flex-1 relative z-[1] bg-transparent overflow-y-auto custom-scrollbar p-3 md:px-8 space-y-3" style="will-change: scroll-position; -webkit-overflow-scrolling: touch;">
       <div id="emptyChatPlaceholder" class="h-full flex flex-col items-center justify-center text-center p-6 text-[#aaaaaa]">
-        <div class="w-16 h-16 rounded-2xl liquid-card flex items-center justify-center mb-3 text-[#8774e1] shadow-xl">
-          <i data-lucide="message-circle" class="w-8 h-8"></i>
+        <div class="w-24 h-24 rounded-3xl bg-gradient-to-b from-white/10 to-transparent p-1.5 flex items-center justify-center mb-4 shadow-[0_0_35px_rgba(0,255,204,0.25)] border border-white/10">
+          <img src="/static/kiberiz_logo.svg" alt="KiberIz Shield" class="w-20 h-20 drop-shadow-[0_0_15px_rgba(0,255,204,0.6)]">
         </div>
-        <p class="text-sm font-semibold text-[#f5f5f5]">Suhbatni tanlang</p>
-        <p class="text-xs max-w-xs mt-1 text-[#aaaaaa]">Xabarlar va ularning kiberxavfsizlik holatini ko'rish uchun chap ro'yxatdan suhbatni bosing.</p>
+        <h3 class="text-xl font-extrabold bg-gradient-to-r from-[#00ffcc] to-[#8774e1] bg-clip-text text-transparent">KiberIz Messenger</h3>
+        <p class="text-xs text-[#00ffcc] font-semibold mt-1 flex items-center gap-1.5 justify-center">
+          <span class="w-2 h-2 rounded-full bg-[#00ffcc] shadow-[0_0_8px_#00ffcc] animate-pulse"></span>
+          Kiber-Qalqon & Gemini AI Himoyasi Faol
+        </p>
+        <p class="text-xs max-w-sm mt-2 text-[#aaaaaa] leading-relaxed">Xabarlar, fayllar va havolalarni xavfsiz tahlil qilish hamda muloqot qilish uchun chap paneldan suhbatni tanlang.</p>
       </div>
     </div>
 
@@ -1725,7 +1679,7 @@
       <div class="h-14 px-5 border-b border-white/10 flex items-center justify-between shrink-0">
         <h4 class="text-sm font-bold text-[#f5f5f5] flex items-center gap-2">
           <i data-lucide="shield-check" class="w-4 h-4 text-[#00ffcc]"></i>
-          <span>Telegram Akkaunt Xavfsizlik Auditi</span>
+          <span>KiberIz Akkaunt Xavfsizlik Auditi</span>
         </h4>
         <button onclick="closeModal('modalAudit')" class="text-[#aaaaaa] hover:text-white">
           <i data-lucide="x" class="w-4 h-4"></i>
@@ -1784,7 +1738,7 @@
       <div class="p-5 space-y-4">
         <div onclick="document.getElementById('modalAudioInput').click()" class="border-2 border-dashed border-white/10 hover:border-[#8774e1] rounded-2xl p-6 text-center cursor-pointer transition-all bg-white/[0.02]">
           <i data-lucide="upload-cloud" class="w-10 h-10 mx-auto text-[#8774e1] mb-2 animate-pulse"></i>
-          <p class="text-xs font-semibold text-[#f5f5f5]">Telegram ovozli xabari yoki audio faylni tanlang</p>
+          <p class="text-xs font-semibold text-[#f5f5f5]">Ovozli xabar yoki audio faylni tanlang</p>
           <p class="text-[11px] text-[#aaaaaa] mt-1">.ogg, .mp3, .wav, .m4a formatlar qabul qilinadi</p>
           <input id="modalAudioInput" type="file" accept="audio/*,video/*" class="hidden" onchange="handleModalAudioSelect(event)">
         </div>
@@ -1814,7 +1768,7 @@
       </div>
 
       <div class="p-5 space-y-3.5">
-        <textarea id="modalScannerInput" rows="3" placeholder="Shubhali SMS, Telegram havolasi yoki xabarni nusxalab kiriting..." class="w-full liquid-input rounded-xl p-3.5 text-xs text-[#f5f5f5] placeholder-[#aaaaaa] focus:outline-none resize-none"></textarea>
+        <textarea id="modalScannerInput" rows="3" placeholder="Shubhali SMS, havola yoki xabarni nusxalab kiriting..." class="w-full liquid-input rounded-xl p-3.5 text-xs text-[#f5f5f5] placeholder-[#aaaaaa] focus:outline-none resize-none"></textarea>
 
         <div class="flex items-center justify-between">
           <label class="flex items-center gap-2 text-xs text-[#aaaaaa] cursor-pointer">
@@ -1847,7 +1801,7 @@
       <div class="h-14 px-5 border-b border-white/10 flex items-center justify-between shrink-0">
         <h4 class="text-sm font-bold text-[#f5f5f5] flex items-center gap-2">
           <i data-lucide="user" class="w-4 h-4 text-[#8774e1]"></i>
-          <span>Telegram Hisob Ma'lumotlari</span>
+          <span>KiberIz Hisob Ma'lumotlari</span>
         </h4>
         <button onclick="closeModal('modalAccount')" class="text-[#aaaaaa] hover:text-white">
           <i data-lucide="x" class="w-4 h-4"></i>
@@ -1961,7 +1915,7 @@
         </div>
         <div>
           <h4 id="qrCodeUsername" class="text-sm font-bold text-white font-mono">@Torabek_Abduvoitov</h4>
-          <p class="text-[11px] text-[#aaaaaa] mt-1">Ushbu kodni skanerlab profilingizni Telegramda ochish mumkin</p>
+          <p class="text-[11px] text-[#aaaaaa] mt-1">Ushbu kodni skanerlab profilingizni ochish mumkin</p>
         </div>
 
         <button onclick="copyToClipboard('https://t.me/' + (authState.user?.username || 'Torabek_Abduvoitov'), 'Profil havolasi nusxalandi!')" class="w-full py-2.5 rounded-xl bg-[#8774e1] hover:bg-[#7c69ef] text-white font-bold text-xs transition-all shadow-md flex items-center justify-center gap-2">
@@ -2234,7 +2188,7 @@
         <div>
           <label class="block text-white font-semibold mb-2 flex items-center gap-2">
             <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
-            <span>Telegram Rasmiy Mavzulari & Fonlari</span>
+            <span>KiberIz Rasmiy Mavzulari & Fonlari</span>
           </label>
           <div class="grid grid-cols-3 gap-2.5">
             <!-- Preset 1: Dark Doodles -->
@@ -2280,9 +2234,9 @@
           <div>
             <div class="flex items-center justify-between mb-1.5">
               <label class="text-[#aaaaaa] font-medium">Fon qorong'uligi (Dimming)</label>
-              <span id="wpDimDisplay" class="font-mono text-white font-bold">40%</span>
+              <span id="wpDimDisplay" class="font-mono text-white font-bold">10%</span>
             </div>
-            <input type="range" id="wpDimSlider" min="0" max="85" value="40" oninput="updateWallpaperDim(this.value)" class="w-full accent-[#8774e1] cursor-pointer">
+            <input type="range" id="wpDimSlider" min="0" max="85" value="10" oninput="updateWallpaperDim(this.value)" class="w-full accent-[#8774e1] cursor-pointer">
           </div>
 
           <div>
@@ -2307,7 +2261,7 @@
           <button onclick="saveAndApplyWallpaper()" class="flex-1 py-2.5 rounded-xl bg-[#8774e1] hover:bg-[#7c69ef] text-white font-bold transition-all shadow-md shadow-purple-500/25">
             Fonni Saqlash va O'rnatish
           </button>
-          <button onclick="resetWallpaperToDefault()" title="Standart Telegram foniga qaytarish" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-semibold transition-all">
+          <button onclick="resetWallpaperToDefault()" title="Standart KiberIz foniga qaytarish" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-semibold transition-all">
             Asl holatga
           </button>
         </div>
@@ -2402,7 +2356,7 @@
           loadDialogs();
           loadSecurityAudit();
         } else {
-          alert("Telegram akkauntingizga ulanmagansiz.");
+          alert("KiberIz tizimiga ulanmagansiz.");
         }
       } catch(e) {
         console.error("Auth init error:", e);
@@ -2533,7 +2487,7 @@
       presetKey: 'telegram_doodle_dark',
       customUrl: null,
       fit: 'cover',
-      dim: 40,
+      dim: 10,
       blur: 0
     };
 
@@ -2747,7 +2701,7 @@
       };
       syncWallpaperModalUI();
       updateLivePreview();
-      showToast("Standart Telegram qorong'u foniga qaytarildi", "refresh-cw");
+      showToast("Standart KiberIz qorong'u foniga qaytarildi", "refresh-cw");
     }
 
     async function loadSavedWallpaper() {
@@ -2954,7 +2908,10 @@
         const data = await res.json();
         allDialogs = data.dialogs || [];
         currentDialogsMap = {};
-        allDialogs.forEach(d => { currentDialogsMap[d.id] = d; });
+        allDialogs.forEach(d => { 
+          currentDialogsMap[d.id] = d; 
+          currentDialogsMap[String(d.id)] = d; 
+        });
         renderDialogs();
       } catch(e) {
         listEl.innerHTML = `<div class="p-6 text-center text-xs text-rose-400">Chatlarni yuklashda xatolik.</div>`;
@@ -3014,7 +2971,7 @@
              </div>`;
 
         return `
-          <div onclick="selectChat('${d.id}')" class="h-[70px] px-3 flex items-center gap-3 cursor-pointer transition-all duration-150 ${activeItemClasses}">
+          <div onclick="selectChat('${d.id}')" class="dialog-item h-[70px] px-3 flex items-center gap-3 cursor-pointer transition-all duration-150 ${activeItemClasses}">
             ${avatarHtml}
             <div class="flex-1 min-w-0">
               <div class="flex items-center justify-between mb-1">
@@ -3228,72 +3185,12 @@
             lastDateGroup = dateGroup;
           }
 
-          // Pure Photo Card without Caption (Matches Image 2 rose bouquet)
-          if (m.media_type === 'photo' && m.media_url && !m.text) {
-            html += `
-              <div class="flex flex-col ${isOut ? 'items-end' : 'items-start'} my-1.5">
-                <div class="relative rounded-2xl overflow-hidden cursor-pointer shadow-xl group max-w-[85%] sm:max-w-[420px]" onclick="openPhotoPreview('${m.media_url}')">
-                  <img src="${m.media_url}" alt="Rasm" loading="lazy" class="w-full h-auto max-h-[480px] object-cover block group-hover:scale-[1.01] transition-transform duration-200">
-                  <div class="absolute bottom-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-black/60 backdrop-blur-md text-[10px] text-white flex items-center gap-1 font-mono shadow-md select-none">
-                    <span>${m.date || ''}</span>
-                    ${isOut ? '<span class="text-white font-bold">✓</span>' : ''}
-                  </div>
-                  <div class="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-white text-xs font-semibold gap-1.5 pointer-events-none">
-                    <i data-lucide="zoom-in" class="w-4 h-4"></i> Kattalashtirish
-                  </div>
-                </div>
-              </div>
-            `;
-            return;
-          }
+          // Direct chat check: do not show repeated sender names or fake view counts in 1-on-1 chats
+          const isDirectChat = Boolean(dialog && (dialog.is_user || (!dialog.is_group && !dialog.is_channel)));
+          const showSenderName = !isOut && !isDirectChat && m.sender_name;
+          const showViews = !isOut && dialog && (dialog.is_channel || dialog.is_broadcast) && Boolean(m.views);
 
-          // Edge-to-edge Photo Header inside Bubble (Matches Image 0 & 1)
-          let mediaHtml = '';
-          if (m.media_type === 'photo' && m.media_url) {
-            mediaHtml = `
-              <div class="cursor-pointer overflow-hidden rounded-t-2xl bg-black/40 relative group w-full" onclick="openPhotoPreview('${m.media_url}')">
-                <img src="${m.media_url}" alt="Rasm" loading="lazy" class="w-full h-auto max-h-[460px] object-cover block group-hover:scale-[1.01] transition-transform duration-200">
-                <div class="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-white text-xs font-semibold gap-1.5">
-                  <i data-lucide="zoom-in" class="w-4 h-4"></i> Kattalashtirish
-                </div>
-              </div>
-            `;
-          } else if ((m.media_type === 'voice' || m.media_type === 'audio') && m.media_url) {
-            const voiceId = `voice_${m.id}`;
-            const barHeights = [6, 12, 18, 14, 8, 16, 22, 18, 10, 14, 20, 8, 12, 18, 22, 16, 10, 14, 18, 12, 8, 14, 10, 6];
-            const waveformBars = barHeights.map((h, idx) => 
-              `<span class="waveform-bar inline-block w-[2.5px] rounded-full transition-colors duration-100 ${isOut ? 'bg-white/40' : 'bg-white/30'}" style="height:${h}px" data-idx="${idx}"></span>`
-            ).join('');
-
-            mediaHtml = `
-              <div class="p-2 sm:p-2.5 flex items-center gap-3 min-w-[240px] sm:min-w-[280px]" id="${voiceId}_container">
-                <button type="button" onclick="toggleTelegramVoice('${voiceId}', '${m.media_url}', ${isOut})" id="${voiceId}_btn" class="w-10 h-10 rounded-full ${isOut ? 'bg-white text-[#8774e1]' : 'bg-[#8774e1] text-white'} flex items-center justify-center shrink-0 shadow-md hover:scale-105 active:scale-95 transition-all">
-                  <i data-lucide="play" id="${voiceId}_icon" class="w-4 h-4 fill-current ml-0.5"></i>
-                </button>
-                <div class="flex-1 min-w-0">
-                  <div onclick="seekTelegramVoice('${voiceId}', event)" class="voice-waveform flex items-center gap-[2.5px] h-6 cursor-pointer py-1 select-none" id="${voiceId}_waveform">
-                    ${waveformBars}
-                  </div>
-                  <div class="flex items-center justify-between text-[10px] ${isOut ? 'text-white/80' : 'text-[#aaaaaa]'} font-mono mt-0.5">
-                    <span id="${voiceId}_time">0:14</span>
-                    <span class="text-[9px] uppercase tracking-wider opacity-60">Ovozli xabar</span>
-                  </div>
-                </div>
-              </div>
-            `;
-          } else if (m.media_type === 'video' && m.media_url) {
-            mediaHtml = `
-              <div class="rounded-t-2xl overflow-hidden bg-black/40">
-                <video controls src="${m.media_url}" class="w-full max-h-[420px]"></video>
-              </div>
-            `;
-          }
-
-          // Views and Reactions Data
-          const isChannel = dialog && (dialog.is_channel || dialog.is_broadcast);
-          const showViews = !isOut && isChannel && m.views;
           const reactionsList = (m.reactions && Array.isArray(m.reactions) && m.reactions.length) ? m.reactions : [];
-          
           let reactionsHtml = '';
           if (reactionsList.length > 0) {
             reactionsHtml = `
@@ -3304,14 +3201,108 @@
             `;
           }
 
-          const isGroup = dialog && (dialog.is_group || dialog.is_megagroup);
-          const showSenderName = !isOut && isGroup && m.sender_name;
+          // 1. Standalone Voice / Audio Message Pill (Image 0 & 1 exact style)
+          if ((m.media_type === 'voice' || m.media_type === 'audio') && m.media_url && !m.text) {
+            const voiceId = `voice_${m.id}`;
+            const barHeights = [6, 12, 18, 14, 8, 16, 22, 18, 10, 14, 20, 8, 12, 18, 22, 16, 10, 14, 18, 12, 8, 14, 10, 6];
+            const waveformBars = barHeights.map((h, idx) => 
+              `<span class="waveform-bar inline-block w-[2.5px] rounded-full transition-colors duration-100 ${isOut ? 'bg-white/40' : 'bg-white/30'}" style="height:${h}px" data-idx="${idx}"></span>`
+            ).join('');
+
+            html += `
+              <div class="flex flex-col ${isOut ? 'items-end' : 'items-start'} my-1">
+                <div class="max-w-[88%] sm:max-w-[380px] ${bubbleClass} ${borderAlert} p-2.5 overflow-hidden text-xs text-[#f5f5f5]">
+                  ${showSenderName ? `<p class="font-bold text-[11px] text-[#8774e1] mb-1.5 px-1">${escapeHtml(m.sender_name)}</p>` : ''}
+                  ${alertBanner}
+                  <div class="flex items-center gap-3 min-w-[220px] sm:min-w-[260px]" id="${voiceId}_container">
+                    <button type="button" onclick="toggleTelegramVoice('${voiceId}', '${m.media_url}', ${isOut})" id="${voiceId}_btn" class="w-10 h-10 rounded-full ${isOut ? 'bg-white text-[#766ac8]' : 'bg-[#8774e1] text-white'} flex items-center justify-center shrink-0 shadow-md hover:scale-105 active:scale-95 transition-all">
+                      <i data-lucide="play" id="${voiceId}_icon" class="w-4 h-4 fill-current ml-0.5"></i>
+                    </button>
+                    <div class="flex-1 min-w-0">
+                      <div onclick="seekTelegramVoice('${voiceId}', event)" class="voice-waveform flex items-center gap-[2.5px] h-6 cursor-pointer py-1 select-none" id="${voiceId}_waveform">
+                        ${waveformBars}
+                      </div>
+                      <div class="flex items-center justify-between text-[10px] ${isOut ? 'text-white/80' : 'text-[#aaaaaa]'} font-mono mt-0.5">
+                        <span id="${voiceId}_time">0:14</span>
+                        <div class="flex items-center gap-1.5 select-none">
+                          ${reactionsHtml}
+                          <span>${m.date || ''}</span>
+                          ${isOut ? '<span class="text-white font-bold ml-0.5">✓✓</span>' : ''}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `;
+            return;
+          }
+
+          // 2. Round Video Note (Krujochki - Image 1 exact circular style)
+          if (m.media_type === 'round_video' && m.media_url && !m.text) {
+            html += `
+              <div class="flex flex-col ${isOut ? 'items-end' : 'items-start'} my-1.5">
+                <div class="relative w-44 h-44 sm:w-52 sm:h-52 rounded-full overflow-hidden border-2 border-white/20 shadow-xl bg-black/60 cursor-pointer group select-none" onclick="togglePlayRoundVideo(this)">
+                  <video src="${m.media_url}" loop playsinline class="w-full h-full object-cover"></video>
+                  <div class="play-overlay absolute inset-0 bg-black/35 group-hover:bg-black/15 flex items-center justify-center transition-all">
+                    <div class="w-12 h-12 rounded-full bg-black/60 backdrop-blur-md flex items-center justify-center text-white shadow-lg">
+                      <i data-lucide="play" class="w-6 h-6 fill-current ml-0.5"></i>
+                    </div>
+                  </div>
+                  <div class="absolute bottom-2.5 inset-x-0 flex justify-center pointer-events-none">
+                    <span class="px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-md text-[10px] text-white font-mono shadow">
+                      ${m.date || ''} ${isOut ? '✓✓' : ''}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            `;
+            return;
+          }
+
+          // 3. Pure Photo Card without Caption (Matches Image 2 rose bouquet)
+          if (m.media_type === 'photo' && m.media_url && !m.text) {
+            html += `
+              <div class="flex flex-col ${isOut ? 'items-end' : 'items-start'} my-1.5">
+                <div class="relative rounded-2xl overflow-hidden cursor-pointer shadow-xl group max-w-[85%] sm:max-w-[420px]" onclick="openPhotoPreview('${m.media_url}')">
+                  <img src="${m.media_url}" alt="Rasm" loading="lazy" class="w-full h-auto max-h-[480px] object-cover block group-hover:scale-[1.01] transition-transform duration-200">
+                  <div class="absolute bottom-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-black/60 backdrop-blur-md text-[10px] text-white flex items-center gap-1 font-mono shadow-md select-none">
+                    <span>${m.date || ''}</span>
+                    ${isOut ? '<span class="text-white font-bold">✓✓</span>' : ''}
+                  </div>
+                  <div class="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-white text-xs font-semibold gap-1.5 pointer-events-none">
+                    <i data-lucide="zoom-in" class="w-4 h-4"></i> Kattalashtirish
+                  </div>
+                </div>
+              </div>
+            `;
+            return;
+          }
+
+          // 4. Regular Media Header inside Bubble (Photos or Videos with text)
+          let mediaHtml = '';
+          if (m.media_type === 'photo' && m.media_url) {
+            mediaHtml = `
+              <div class="cursor-pointer overflow-hidden rounded-t-2xl bg-black/40 relative group w-full" onclick="openPhotoPreview('${m.media_url}')">
+                <img src="${m.media_url}" alt="Rasm" loading="lazy" class="w-full h-auto max-h-[460px] object-cover block group-hover:scale-[1.01] transition-transform duration-200">
+                <div class="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-white text-xs font-semibold gap-1.5">
+                  <i data-lucide="zoom-in" class="w-4 h-4"></i> Kattalashtirish
+                </div>
+              </div>
+            `;
+          } else if (m.media_type === 'video' && m.media_url) {
+            mediaHtml = `
+              <div class="rounded-t-2xl overflow-hidden bg-black/50 relative max-w-[420px]">
+                <video controls playsinline preload="metadata" src="${m.media_url}" class="w-full max-h-[360px] object-contain block"></video>
+              </div>
+            `;
+          }
 
           html += `
             <div class="flex flex-col ${isOut ? 'items-end' : 'items-start'} my-1">
               <div class="max-w-[88%] sm:max-w-[480px] md:max-w-[540px] ${bubbleClass} ${borderAlert} overflow-hidden text-xs text-[#f5f5f5]">
                 ${mediaHtml}
-                <div class="${(m.media_type === 'voice' || m.media_type === 'audio') ? 'px-3 pb-2 pt-0' : 'p-3 ' + (mediaHtml ? 'pt-2' : '')}">
+                <div class="p-3 ${mediaHtml ? 'pt-2' : ''}">
                   ${showSenderName ? `<p class="font-bold text-[11px] text-[#8774e1] mb-1">${escapeHtml(m.sender_name)}</p>` : ''}
                   ${alertBanner}
                   ${m.text ? `<div class="whitespace-pre-wrap leading-relaxed select-text font-normal text-xs text-[#f5f5f5]">${formatTelegramText(m.text)}</div>` : ''}
@@ -3338,6 +3329,20 @@
         area.scrollTop = area.scrollHeight;
       } catch(e) {
         area.innerHTML = `<div class="p-6 text-center text-xs text-rose-400">Xabarlarni yuklashda xatolik.</div>`;
+      }
+    }
+
+    // Telegram Video Note (Round Video) Player
+    function togglePlayRoundVideo(container) {
+      const video = container.querySelector('video');
+      const overlay = container.querySelector('.play-overlay');
+      if (!video) return;
+      if (video.paused) {
+        video.play();
+        if (overlay) overlay.classList.add('opacity-0');
+      } else {
+        video.pause();
+        if (overlay) overlay.classList.remove('opacity-0');
       }
     }
 
@@ -4172,7 +4177,7 @@
         showToast("Matrix Cyan mavzusi faollashtirildi!");
       } else if (theme === 'violet') {
         body.style.setProperty('--tg-primary', '#8774e1');
-        showToast("Violet Telegram mavzusi faollashtirildi!");
+        showToast("Violet KiberIz mavzusi faollashtirildi!");
       } else {
         body.style.removeProperty('--tg-primary');
         showToast("Charcoal Dark mavzusi faollashtirildi!");
@@ -4222,7 +4227,7 @@
         gain.connect(ctx.destination);
         osc.start();
         osc.stop(ctx.currentTime + 0.35);
-        showToast("Telegram bildirishnoma signali chalindi!", "volume-2");
+        showToast("KiberIz bildirishnoma signali chalindi!", "volume-2");
       } catch(e) {
         showToast("Ovoz tizimi yoqildi!", "volume-2");
       }
