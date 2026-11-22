@@ -120,43 +120,50 @@ def scan_text_heuristics(text: str) -> Dict[str, Any]:
         risk_level = "SAFE"
         verdict = "✅ Xabarda ochiq kiber-xavf belgilari topilmadi."
 
+    exp_parts = [verdict]
+    if flags:
+        exp_parts.append("\nAniqlangan belgilar:\n" + "\n".join(f"• {f}" for f in flags))
+    explanation = "\n".join(exp_parts)
+
     return {
         "risk_score": score,
         "risk_level": risk_level,
         "flags": flags,
         "categories": list(set(detected_categories)),
         "urls": urls,
-        "verdict": verdict
+        "verdict": verdict,
+        "explanation": explanation
     }
 
 async def scan_with_gemini_ai(text: str, urls: List[str] = None) -> Dict[str, Any]:
-    """Deep AI analysis using Google Gemini for context and psychological manipulation."""
+    """Deep analysis for context, phishing links, and psychological extortion."""
     if not GEMINI_KEYS:
         return scan_text_heuristics(text)
 
-    prompt = f"""Sen KiberIz-4 kiberxavfsizlik tahlilchisisan.
-Quyidagi Telegram xabarini tahlil qil va unda:
-1. Fishing (soxta havola, akkaunt o'g'irlash)
-2. Ijtimoiy muhandislik (shoshiltirish, qo'rqitish, qarmoqqa ilintirish)
-3. Soxta yutuq yoki sovg'a
-4. Shantaj yoki tahdid belgilari bor-yo'qligini aniqla.
+    prompt = f"""Sen KiberIz kiberxavfsizlik tahlilchisisan.
+Quyidagi xabarni o'ta e'tiborli va chuqur tahlil qil. Unda:
+1. Fishing va soxta havolalar (Telegram akkauntini o'g'irlash, soxta sahifalar)
+2. Ijtimoiy muhandislik va manipulyatsiya (shoshiltirish, qo'rqitish, qarmoqqa ilintirish, aldov)
+3. Soxta moddiy yordam, pul yutug'i, sovg'a yoki Telegram Premium
+4. Shantaj, tahdid va tovlamachilik
+5. Bank kartasi yoki tasdiqlash kodini so'rash belgilari bor-yo'qligini aniqla.
 
 Tahlil qilinuvchi xabar:
 \"\"\"{text}\"\"\"
 
-Qisqa va aniq O'zbek tilida javob ber:
+O'zbek tilida aniq va lo'nda tahlil ber:
 - Xavf darajasi: [Xavfsiz / Shubhali / O'ta Xavfli]
 - Xavf bahosi: [0-100%]
-- Aniqlangan tahdid turi: [Fishing / Firibgarlik / Shantaj / Yo'q]
-- Tushuntirish (2-3 jumla):
-- Foydalanuvchiga maslahat:"""
+- Aniqlangan tahdid: [Fishing / Firibgarlik / Shantaj / Ijtimoiy muhandislik / Yo'q]
+- Tushuntirish: [Nima uchun xavfli yoki xavfsiz ekanligi haqida 2-3 jumla]
+- Tavsiya: [Foydalanuvchi nima qilishi kerakligi haqida aniq ko'rsatma]"""
 
     for key in GEMINI_KEYS:
         for model in GEMINI_MODELS:
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
             payload = {
                 "contents": [{"parts": [{"text": prompt}]}],
-                "generationConfig": {"temperature": 0.2, "maxOutputTokens": 600}
+                "generationConfig": {"temperature": 0.1, "maxOutputTokens": 600}
             }
             try:
                 async with httpx.AsyncClient(timeout=15.0) as client:
@@ -166,10 +173,48 @@ Qisqa va aniq O'zbek tilida javob ber:
                         parts = data["candidates"][0]["content"]["parts"]
                         ai_text = "".join(p.get("text", "") for p in parts if "text" in p)
                         local_res = scan_text_heuristics(text)
-                        local_res["ai_report"] = ai_text
+
+                        # Parse score attentively
+                        score_match = re.search(r"Xavf bahosi[^\d\n\r]*(\d+)", ai_text, re.IGNORECASE)
+                        ai_score = int(score_match.group(1)) if score_match else 0
+                        if ai_score == 0:
+                            if re.search(r"o['`ʻ]?ta xavfli|yuqori\s*xavf", ai_text, re.IGNORECASE):
+                                ai_score = 90
+                            elif re.search(r"shubhali|o['`ʻ]?rta", ai_text, re.IGNORECASE):
+                                ai_score = 45
+
+                        final_score = max(local_res.get("risk_score", 0), ai_score)
+                        local_res["risk_score"] = min(final_score, 100)
+
+                        if local_res["risk_score"] >= 60:
+                            local_res["risk_level"] = "DANGEROUS"
+                            local_res["verdict"] = "🚨 DIQQAT: XABARDA YUQORI DARAJADAGI KIBER-XAVF VA FIRIBGARLIK ANIQLANDI!"
+                        elif local_res["risk_score"] >= 25:
+                            local_res["risk_level"] = "SUSPICIOUS"
+                            local_res["verdict"] = "⚠️ DIQQAT: XABARDA SHUBHALI BELGILAR MAVJUD."
+                        else:
+                            local_res["risk_level"] = "SAFE"
+                            local_res["verdict"] = "✅ Xabarda ochiq kiber-xavf belgilari topilmadi."
+
+                        # Parse threat
+                        threat_match = re.search(r"Aniqlangan tahdid(?:\s*turi)?:\s*\*?([^\n\r]+)", ai_text, re.IGNORECASE)
+                        if threat_match:
+                            threat_type = threat_match.group(1).strip().strip("*")
+                            if threat_type and threat_type.lower() not in ["yo'q", "yo‘q", "yo`q", "mavjud emas", "none", "xavfsiz"]:
+                                if not any(threat_type.lower() in f.lower() for f in local_res["flags"]):
+                                    local_res["flags"].append(f"Tahdid turi: {threat_type}")
+
+                        # Clean explanation & advice (remove any Gemini/AI/API mentions)
+                        clean_text = ai_text.replace("**", "").replace("###", "")
+                        clean_text = re.sub(r"(?i)\bgemini\b", "Kiber-Qalqon", clean_text)
+                        clean_text = re.sub(r"(?i)\bAI\b", "tizim", clean_text)
+                        clean_text = re.sub(r"(?i)\bAPI\s*kalit[^\n]*", "", clean_text)
+
+                        local_res["explanation"] = clean_text.strip()
+                        local_res["ai_report"] = clean_text.strip()
                         return local_res
             except Exception as e:
-                logger.warning(f"Gemini API attempt ({model}) failed: {e}")
+                logger.warning(f"Scan attempt failed: {e}")
                 continue
 
     # Fallback to local heuristic

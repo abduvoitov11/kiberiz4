@@ -1,5 +1,5 @@
 /**
- * KiberIz-4 — Kiber-Qalqon & Gemini AI Telegram Web A Integratsiyasi
+ * KiberIz-4 — Kiber-Qalqon Telegram Web A Integratsiyasi
  * White-box Security Shield & Threat Intelligence Overlay
  */
 
@@ -184,7 +184,7 @@
   trigger.innerHTML = `
     <span class="kiberiz-shield-pulse"></span>
     <img src="/static/kiberiz_logo.png" style="width: 22px; height: 22px; border-radius: 50%; vertical-align: middle; margin-right: 6px; object-fit: cover;" alt="Logo">
-    <span>Kiber-Qalqon & Gemini AI</span>
+    <span>Kiber-Qalqon</span>
   `;
   document.body.appendChild(trigger);
 
@@ -197,7 +197,7 @@
       <div class="kiberiz-header">
         <div class="kiberiz-title">
           <img src="/static/kiberiz_logo.png" style="width: 24px; height: 24px; border-radius: 50%; vertical-align: middle; margin-right: 8px; object-fit: cover;" alt="Logo">
-          <span>KiberIz: Kiber-Qalqon & Gemini AI</span>
+          <span>KiberIz: Kiber-Qalqon</span>
         </div>
         <button class="kiberiz-close-btn" id="kiberiz-modal-close">&times;</button>
       </div>
@@ -206,17 +206,17 @@
         <div class="kiberiz-card-title">🟢 Tizim Xavfsizlik Holati</div>
         <div style="font-size: 13px; color: #94a3b8; line-height: 1.6;">
           • <b>Mijoz:</b> Telegram Web A (Rasmiy Teact/GramJS MTProto)<br>
-          • <b>AI Himoya:</b> Google Gemini 3.5 Flash-lite (4 ta API kalit rotatsiyada)<br>
-          • <b>Real-vaqtli Skaner:</b> Fishing, zararli havolalar va audio deepfake detektori faol.<br>
+          • <b>Himoya tizimi:</b> Chuqur kiber-tahlil va ko'p bosqichli qalqon faol.<br>
+          • <b>Real-vaqtli Skaner:</b> Fishing, zararli havolalar va firibgarlik detektori faol.<br>
           • <b>WebSocket Qalqoni:</b> <span id="kiberiz-ws-status" style="color: #10b981;">Ulanmoqda...</span>
         </div>
       </div>
 
       <div class="kiberiz-card">
-        <div class="kiberiz-card-title">🔍 Gemini AI Tezkor Havola / Xabar Tahlili</div>
-        <p style="font-size: 12px; color: #94a3b8; margin-bottom: 8px;">Shubhali matn yoki havolani kiriting va Gemini AI orqali kiber-xavf darajasini tekshiring:</p>
+        <div class="kiberiz-card-title">🔍 Tezkor Havola va Xabar Tahlili</div>
+        <p style="font-size: 12px; color: #94a3b8; margin-bottom: 8px;">Shubhali matn yoki havolani kiriting va kiber-xavf darajasini tekshiring:</p>
         <input type="text" id="kiberiz-scan-input" class="kiberiz-input" placeholder="Matn yoki havola kiriting (masalan, telegram sovg'asi yoki link)...">
-        <button class="kiberiz-btn kiberiz-btn-green" id="kiberiz-scan-btn">⚡ AI bilan Tekshirish</button>
+        <button class="kiberiz-btn kiberiz-btn-green" id="kiberiz-scan-btn">⚡ Tekshirish</button>
         <div id="kiberiz-scan-result" style="margin-top: 10px; font-size: 13px; display: none;"></div>
       </div>
 
@@ -287,7 +287,7 @@
     if (!text) return;
 
     scanResult.style.display = 'block';
-    scanResult.innerHTML = '<span style="color: #38bdf8;">⏳ Gemini AI tahlil qilmoqda...</span>';
+    scanResult.innerHTML = '<span style="color: #38bdf8;">⏳ Chuqur tahlil qilinmoqda, kuting...</span>';
 
     try {
       const res = await fetch('/api/scan/text', {
@@ -296,15 +296,33 @@
         body: JSON.stringify({ text: text, deep_ai: true })
       });
       const data = await res.json();
-      const isDangerous = data.risk_score >= 60;
-      const isSuspicious = data.risk_score >= 30 && data.risk_score < 60;
+      const score = typeof data.risk_score === 'number' ? data.risk_score : 0;
+      const isDangerous = score >= 60;
+      const isSuspicious = score >= 25 && score < 60;
       const color = isDangerous ? '#ef4444' : (isSuspicious ? '#f59e0b' : '#10b981');
       const badge = isDangerous ? '🚨 XAVFLI' : (isSuspicious ? '⚠️ SHUBHALI' : '✅ XAVFSIZ');
 
+      let flagsHtml = '';
+      if (data.flags && data.flags.length > 0) {
+        flagsHtml = `
+          <div style="margin: 8px 0; padding: 6px 10px; background: rgba(0,0,0,0.25); border-radius: 6px; font-size: 12px; color: ${isDangerous ? '#fca5a5' : '#fde68a'};">
+            ${data.flags.map(f => '• ' + f).join('<br>')}
+          </div>
+        `;
+      }
+
+      let explanationText = (data.explanation || data.ai_report || data.verdict || 'Matn tahlil qilindi.').trim();
+      explanationText = explanationText.replace(/\*\*/g, '').replace(/###/g, '');
+      explanationText = explanationText.replace(/\bGemini\b/gi, 'Kiber-Qalqon').replace(/\bAI\b/gi, 'tizim');
+
       scanResult.innerHTML = `
-        <div style="background: rgba(15, 23, 42, 0.8); border: 1px solid ${color}; border-radius: 8px; padding: 10px;">
-          <b style="color: ${color}">${badge} (Xavf darajasi: ${data.risk_score}%)</b><br>
-          <span style="color: #94a3b8;">${data.explanation || 'Havola xavfsiz deb topildi.'}</span>
+        <div style="background: rgba(15, 23, 42, 0.95); border: 1px solid ${color}; border-radius: 8px; padding: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.4);">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+            <b style="color: ${color}; font-size: 14px;">${badge}</b>
+            <span style="font-size: 12px; font-weight: 600; color: ${color}; background: rgba(0,0,0,0.3); padding: 2px 8px; border-radius: 12px;">Xavf darajasi: ${score}%</span>
+          </div>
+          ${flagsHtml}
+          <div style="font-size: 12.5px; color: #cbd5e1; line-height: 1.55; white-space: pre-line;">${explanationText}</div>
         </div>
       `;
     } catch (err) {
