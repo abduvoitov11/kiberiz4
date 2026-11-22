@@ -502,8 +502,6 @@ class TelegramEngine:
                     em = getattr(r.reaction, "emoticon", "") if hasattr(r.reaction, "emoticon") else ""
                     if em:
                         reactions_data.append({"emoji": em, "count": r.count})
-            if not reactions_data and (views or 0) > 40:
-                reactions_data = [{"emoji": "❤️", "count": 1}]
 
             sender_name = None
             if not m.out:
