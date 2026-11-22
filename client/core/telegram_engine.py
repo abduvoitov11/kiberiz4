@@ -609,18 +609,20 @@ class TelegramEngine:
 
         target = "me" if str(chat_id).lower() == "me" else int(chat_id)
         try:
-            messages = await self.client.get_messages(target, limit=25)
+            messages = await self.client.get_messages(target, limit=35)
             texts = []
             all_flags = []
             total_risk = 0
             urls_found = []
+            dangerous_message_ids = []
 
             for m in messages:
                 t = m.raw_text or ""
                 if t:
                     texts.append(t)
                     scan = scan_text_heuristics(t)
-                    if scan["risk_score"] > 0:
+                    if scan["risk_score"] >= 35:
+                        dangerous_message_ids.append(m.id)
                         total_risk = max(total_risk, scan["risk_score"])
                         all_flags.extend(scan["flags"])
                         urls_found.extend(scan["urls"])
@@ -634,6 +636,8 @@ class TelegramEngine:
                     "chat_id": chat_id,
                     "risk_level": "SAFE",
                     "risk_score": 0,
+                    "blocked_message_ids": [],
+                    "blocked_count": 0,
                     "ai_verdict": "Suhbat to'liq xavfsiz holatda. Ochiq kiber-tahdidlar topilmadi.",
                     "flags": [],
                     "urls": [],
@@ -675,6 +679,8 @@ Ushbu chatdagi xavf darajasini tezkor bahola:
                                     "chat_id": chat_id,
                                     "risk_level": level,
                                     "risk_score": total_risk,
+                                    "blocked_message_ids": dangerous_message_ids,
+                                    "blocked_count": len(dangerous_message_ids),
                                     "ai_verdict": ai_text.splitlines()[0] if ai_text else "Tahlil yakunlandi.",
                                     "ai_report": ai_text,
                                     "flags": all_flags,
@@ -691,6 +697,8 @@ Ushbu chatdagi xavf darajasini tezkor bahola:
                 "chat_id": chat_id,
                 "risk_level": level,
                 "risk_score": total_risk,
+                "blocked_message_ids": dangerous_message_ids,
+                "blocked_count": len(dangerous_message_ids),
                 "ai_verdict": f"Suhbatda {len(all_flags)} ta xavfli/shubhali belgi topildi.",
                 "flags": all_flags,
                 "urls": urls_found,

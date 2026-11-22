@@ -50,6 +50,46 @@
       letter-spacing: 0.5px !important;
     }
 
+    /* Malicious Threat Message Blocker */
+    .kiberiz-threat-hidden {
+      display: none !important;
+      visibility: hidden !important;
+      height: 0px !important;
+      max-height: 0px !important;
+      margin: 0px !important;
+      padding: 0px !important;
+      overflow: hidden !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+    .kiberiz-chat-guard-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: 14px;
+      padding: 3px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #10b981;
+      margin-left: 12px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      user-select: none;
+      backdrop-filter: blur(4px);
+    }
+    .kiberiz-chat-guard-badge:hover {
+      background: rgba(16, 185, 129, 0.22);
+      transform: translateY(-1px);
+    }
+    .kiberiz-chat-guard-badge.blocked {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: rgba(239, 68, 68, 0.6);
+      color: #f87171;
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.3);
+    }
+
     /* KiberIz Animated Floating QR Code Center Shield */
     #auth-qr-form .qr-plane,
     .qr-plane,
@@ -332,8 +372,16 @@
       ws.onmessage = (event) => {
         try {
           const data = JSON.parse(event.data);
-          if (data.type === 'THREAT_ALERT') {
-            console.warn('🛡️ Kiber-Qalqon Tahdid Aniqladi:', data);
+          if (data.type === 'THREAT_ALERT' && data.data) {
+            console.warn('🛡️ Kiber-Qalqon Tahdid Aniqladi:', data.data);
+            const snippet = data.data.text_snippet || '';
+            const allMsgs = document.querySelectorAll('.Message, .message-list-item, [data-message-id]');
+            allMsgs.forEach(m => {
+              const text = m.innerText || '';
+              if (snippet && text.includes(snippet.substring(0, 30))) {
+                shieldMaliciousElement(m, data.data.flags || ['WebSocket orqali aniqlangan xavfli xabar']);
+              }
+            });
           }
         } catch (e) {}
       };
@@ -424,6 +472,246 @@
       auditResult.innerHTML = `<span style="color: #ef4444;">Audit xatosi: ${err.message}</span>`;
     }
   });
+
+  // =================================================================
+  // REAL-TIME CHAT THREAT SCANNER & INSTANT MESSAGE SHIELD
+  // =================================================================
+  const KIBER_PATTERNS = {
+    // Malicious or deceptive phishing domains and TLDs
+    SUSPICIOUS_DOMAINS: [
+      /telegram[a-z0-9\-]*\.(xyz|top|site|online|fun|click|link|space|tech|tk|ml|ga|cf|gq|cc|su)/i,
+      /t\.me\/(joinchat|gift|airdrop|claim|bonus|ton|prem)/i,
+      /click[\-a-z0-9]*\.(xyz|top|site|online|cc|su)/i,
+      /payme[\-a-z0-9]*\.(xyz|top|site|online|cc|su)/i,
+      /uzum[\-a-z0-9]*\.(xyz|top|site|online)/i,
+      /emaktab[\-a-z0-9]*\.(xyz|top|info|site)/i,
+      /kundalik[\-a-z0-9]*\.(xyz|top|site)/i,
+      /robux[\-a-z0-9]*\./i,
+      /free[\-a-z0-9]*crypto\./i,
+      /gift[\-a-z0-9]*premium\./i,
+      /hamster[\-a-z0-9]*\.(xyz|top|io)/i,
+      /ton[\-a-z0-9]*claim\./i,
+      /bonus[\-a-z0-9]*uz\./i,
+      /\.(xyz|top|tk|ml|cf|gq|click|pw|bid|monster|rest|hair|sbs|buzz)\b/i,
+      /\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/ // raw IP URLs
+    ],
+
+    // Dangerous executable files disguised as media or documents
+    DANGEROUS_EXTENSIONS: /\.(apk|exe|bat|scr|cmd|vbs|msi|ps1|hta|wsf|com)\b/i,
+
+    // Scam / Fraud / Phishing Phrases in Uzbek & Russian
+    SCAM_PHRASES: [
+      // Credential & 2FA theft
+      "telegram kod", "kirish kodi", "tasdiqlash kodi", "ovoz bering", "tanlovda ovoz",
+      "jiyanmga ovoz", "singlimga ovoz", "qizimga ovoz", "kodni ayting", "sessiyani tasdiqlang",
+      "akkauntingiz o'chiriladi", "akkaunt bloklanadi", "akkauntingiz xavf ostida",
+      "проголосуйте за", "код авторизации", "код из смс", "ваш аккаунт удалят", "ваш аккаунт заблокирован",
+
+      // Financial & Card scams
+      "kartangiz bloklandi", "kartangiz to'xtatildi", "pul yutdingiz", "sovrin yutdingiz",
+      "prezident sovg'asi", "moddiy yordam", "kompensatsiya", "100 000 so'm", "500 000 so'm",
+      "1 000 000 so'm", "payme kodi", "click kodi", "karta raqamingiz", "karta paroli", "cvv",
+      "parolni yuboring", "sizga pul o'tkazishdi", "avariya bo'ldi", "falokat bo'ldi", "shoshilinch pul kerak",
+      "карта заблокирована", "вы выиграли", "компенсация", "материальная помощь", "срочно переведи", "номер карты",
+
+      // Blackmail & extortion
+      "video siz haqingizda", "sharmanda bo'lasiz", "videongiz tarqaldi", "suratlaringizni tarqataman",
+      "yozishmalaringiz qo'limda", "kompromat", "barcha do'stlaringizga yuboraman", "shantaj",
+      "videoni o'chirish uchun pul", "видео с вами", "разошлю всем друзьям", "интимные фото", "компромат на вас",
+
+      // Fake gifts & crypto drainers
+      "bepul telegram premium", "tekin premium", "sovrinli o'yin", "bepul robux", "bepul ton",
+      "ton airdrop", "kriptovalyuta tarqatilyapti", "sovg'ani qabul qiling", "бесплатный премиум", "раздача тон"
+    ]
+  };
+
+  let currentActiveChatId = null;
+  const activeChatBlockedThreats = new Set();
+
+  function evaluateThreat(rawText, urls, fileNames) {
+    let score = 0;
+    const reasons = [];
+    const lower = (rawText || '').toLowerCase();
+
+    // 1. URLs
+    if (urls && urls.length > 0) {
+      for (const u of urls) {
+        for (const pattern of KIBER_PATTERNS.SUSPICIOUS_DOMAINS) {
+          if (pattern.test(u)) {
+            score += 65;
+            reasons.push('Xavfli fishing havolasi: ' + u);
+            break;
+          }
+        }
+      }
+    }
+
+    // 2. Dangerous attachments (.apk, .exe, etc.)
+    if (fileNames && fileNames.length > 0) {
+      for (const fn of fileNames) {
+        if (KIBER_PATTERNS.DANGEROUS_EXTENSIONS.test(fn)) {
+          score += 85;
+          reasons.push('Zararli fayl ilovasi: ' + fn);
+        }
+      }
+    }
+
+    // 3. Scam keywords & phrases
+    for (const phrase of KIBER_PATTERNS.SCAM_PHRASES) {
+      if (lower.includes(phrase)) {
+        score += 45;
+        reasons.push('Firibgarlik kalit so\'zi: "' + phrase + '"');
+        if (score >= 60) break;
+      }
+    }
+
+    // Combined indicators
+    if ((lower.includes('kod') || lower.includes('link') || lower.includes('havola')) && urls && urls.length > 0) {
+      score += 30;
+    }
+
+    return {
+      isDangerous: score >= 45,
+      score: score,
+      reasons: reasons
+    };
+  }
+
+  function shieldMaliciousElement(messageEl, reasons) {
+    if (!messageEl) return;
+    messageEl.classList.add('kiberiz-threat-hidden');
+    messageEl.style.setProperty('display', 'none', 'important');
+    messageEl.style.setProperty('visibility', 'hidden', 'important');
+    messageEl.style.setProperty('height', '0px', 'important');
+    messageEl.style.setProperty('max-height', '0px', 'important');
+    messageEl.style.setProperty('overflow', 'hidden', 'important');
+    messageEl.style.setProperty('margin', '0px', 'important');
+    messageEl.style.setProperty('padding', '0px', 'important');
+    messageEl.style.setProperty('pointer-events', 'none', 'important');
+    messageEl.setAttribute('aria-hidden', 'true');
+
+    const msgId = messageEl.getAttribute('data-message-id') || messageEl.id || Math.random().toString();
+    activeChatBlockedThreats.add(msgId);
+    updateChatGuardBadge();
+    console.warn('🛡️ [KiberIz Qalqon] Xavfli xabar butunlay yashirildi va bloklandi:', reasons);
+  }
+
+  function scanMessageElement(messageEl) {
+    if (!messageEl || messageEl.dataset.kiberizScanned === 'true') return;
+    messageEl.dataset.kiberizScanned = 'true';
+
+    // Extract text
+    const textEl = messageEl.querySelector('.text-content') || messageEl.querySelector('.body') || messageEl;
+    const rawText = (textEl ? textEl.innerText : messageEl.innerText) || '';
+
+    // Extract URLs
+    const links = Array.from(messageEl.querySelectorAll('a[href]')).map(a => a.href);
+
+    // Extract attached file names
+    const fileEls = messageEl.querySelectorAll('.file-name, .document-title, .audio-title, .document, [title]');
+    const fileNames = Array.from(fileEls).map(el => (el.innerText || el.getAttribute('title') || '')).filter(Boolean);
+
+    const check = evaluateThreat(rawText, links, fileNames);
+    if (check.isDangerous) {
+      shieldMaliciousElement(messageEl, check.reasons);
+    }
+  }
+
+  function scanCurrentChatMessages() {
+    const chatContainer = document.querySelector('.MessageList, .messages-container, #MiddleColumn');
+    if (!chatContainer) return;
+
+    const messages = chatContainer.querySelectorAll('.Message, .message-list-item, [data-message-id]');
+    messages.forEach(scanMessageElement);
+    updateChatGuardBadge();
+  }
+
+  function updateChatGuardBadge() {
+    const middleHeader = document.querySelector('.MiddleHeader .chat-info, .MiddleHeader .ChatInfo, .MiddleHeader');
+    if (!middleHeader) return;
+
+    let badge = document.getElementById('kiberiz-chat-guard-badge');
+    if (!badge) {
+      badge = document.createElement('div');
+      badge.id = 'kiberiz-chat-guard-badge';
+      badge.className = 'kiberiz-chat-guard-badge';
+      middleHeader.appendChild(badge);
+    }
+
+    const blockedCount = activeChatBlockedThreats.size;
+    if (blockedCount > 0) {
+      badge.className = 'kiberiz-chat-guard-badge blocked';
+      badge.innerHTML = `🛡️ Kiber-Qalqon: <b>${blockedCount} ta</b> zararli xabar yashirildi`;
+      badge.title = 'KiberIz tomonidan aniqlangan va foydalanuvchiga ko\'rsatmaslik uchun bloklangan tahdidlar soni';
+    } else {
+      badge.className = 'kiberiz-chat-guard-badge';
+      badge.innerHTML = `🛡️ Kiber-Qalqon: Faol (Xavfsiz)`;
+      badge.title = 'Suhbat real vaqtda Kiber-Qalqon himoyasi ostida';
+    }
+  }
+
+  // Rapid chat switcher handler
+  function onChatSwitched(chatIdentifier) {
+    if (chatIdentifier && chatIdentifier !== currentActiveChatId) {
+      currentActiveChatId = chatIdentifier;
+      activeChatBlockedThreats.clear();
+    }
+
+    // Execute immediate scan bursts as messages load
+    scanCurrentChatMessages();
+    setTimeout(scanCurrentChatMessages, 40);
+    setTimeout(scanCurrentChatMessages, 120);
+    setTimeout(scanCurrentChatMessages, 300);
+    setTimeout(scanCurrentChatMessages, 700);
+    setTimeout(scanCurrentChatMessages, 1500);
+
+    // Call background AI audit if chat id available
+    if (chatIdentifier && chatIdentifier.match(/^[0-9\-]+$/)) {
+      fetch(`/api/chat/active-scan/${chatIdentifier}`, { method: 'POST' })
+        .then(r => r.json())
+        .then(data => {
+          if (data && data.blocked_message_ids && data.blocked_message_ids.length > 0) {
+            data.blocked_message_ids.forEach(mid => {
+              const el = document.querySelector(`[data-message-id="${mid}"]`);
+              if (el) shieldMaliciousElement(el, ['Server auditida zararli deb topildi']);
+            });
+          }
+        })
+        .catch(() => {});
+    }
+  }
+
+  // Setup DOM MutationObserver for instant 0ms latency on incoming/rendered messages
+  const messageObserver = new MutationObserver((mutations) => {
+    for (const mutation of mutations) {
+      for (const node of mutation.addedNodes) {
+        if (node.nodeType === Node.ELEMENT_NODE) {
+          if (node.classList && (node.classList.contains('Message') || node.classList.contains('message-list-item') || node.hasAttribute('data-message-id'))) {
+            scanMessageElement(node);
+          } else {
+            const innerMsgs = node.querySelectorAll ? node.querySelectorAll('.Message, .message-list-item, [data-message-id]') : [];
+            innerMsgs.forEach(scanMessageElement);
+          }
+        }
+      }
+    }
+  });
+
+  messageObserver.observe(document.body, { childList: true, subtree: true });
+
+  // Listen for navigation / chat switch events
+  window.addEventListener('hashchange', () => {
+    const hash = window.location.hash.replace('#', '');
+    onChatSwitched(hash);
+  });
+
+  document.addEventListener('click', (e) => {
+    const chatItem = e.target.closest('.chat-item-clickable, .ListItem-button, .ChatInfo, [data-peer-id]');
+    if (chatItem) {
+      const peerId = chatItem.getAttribute('data-peer-id') || window.location.hash.replace('#', '');
+      onChatSwitched(peerId);
+    }
+  }, true);
 
   // Continuous branding enforcer for Login & Auth pages
   function enforceKiberIzBranding() {
