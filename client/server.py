@@ -1,4 +1,6 @@
 import os
+import json
+import time
 import shutil
 import tempfile
 import logging
@@ -6,7 +8,7 @@ from contextlib import asynccontextmanager
 from typing import Dict, Any, Optional
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, UploadFile, File, Form, HTTPException, Response
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -58,6 +60,10 @@ class ProfileUpdateRequest(BaseModel):
     first_name: str
     last_name: Optional[str] = ""
     about: Optional[str] = ""
+
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon():
+    return Response(content="", media_type="image/x-icon", status_code=204)
 
 @app.get("/", response_class=HTMLResponse)
 async def serve_index():
@@ -207,6 +213,57 @@ async def get_storage_info():
 @app.post("/api/storage/clear-cache")
 async def clear_storage_cache():
     return telegram_engine.clear_cache()
+
+class WallpaperConfigRequest(BaseModel):
+    type: str = "preset"
+    presetKey: str = "telegram_doodle_dark"
+    customUrl: Optional[str] = None
+    fit: str = "cover"
+    dim: int = 40
+    blur: int = 0
+
+WALLPAPER_CONFIG_PATH = os.path.join(BASE_DIR, "data", "wallpaper_config.json")
+CUSTOM_WALLPAPER_PATH = os.path.join(BASE_DIR, "data", "custom_wallpaper.jpg")
+
+@app.get("/api/wallpaper")
+async def get_wallpaper():
+    if os.path.exists(WALLPAPER_CONFIG_PATH):
+        try:
+            with open(WALLPAPER_CONFIG_PATH, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            pass
+    return {
+        "type": "preset",
+        "presetKey": "telegram_doodle_dark",
+        "customUrl": None,
+        "fit": "cover",
+        "dim": 40,
+        "blur": 0
+    }
+
+@app.post("/api/wallpaper")
+async def save_wallpaper(cfg: WallpaperConfigRequest):
+    data_dir = os.path.join(BASE_DIR, "data")
+    os.makedirs(data_dir, exist_ok=True)
+    cfg_dict = cfg.model_dump()
+    with open(WALLPAPER_CONFIG_PATH, "w", encoding="utf-8") as f:
+        json.dump(cfg_dict, f, indent=2)
+    return {"status": "ok", "config": cfg_dict}
+
+@app.post("/api/wallpaper/upload")
+async def upload_wallpaper_file(file: UploadFile = File(...)):
+    data_dir = os.path.join(BASE_DIR, "data")
+    os.makedirs(data_dir, exist_ok=True)
+    with open(CUSTOM_WALLPAPER_PATH, "wb") as f:
+        shutil.copyfileobj(file.file, f)
+    return {"status": "ok", "url": f"/api/wallpaper/file?v={int(time.time())}"}
+
+@app.get("/api/wallpaper/file")
+async def get_custom_wallpaper_file():
+    if os.path.exists(CUSTOM_WALLPAPER_PATH):
+        return FileResponse(CUSTOM_WALLPAPER_PATH)
+    raise HTTPException(status_code=404, detail="No custom wallpaper uploaded")
 
 @app.websocket("/ws/live-shield")
 async def websocket_live_shield(websocket: WebSocket):
