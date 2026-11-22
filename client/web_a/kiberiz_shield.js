@@ -285,6 +285,63 @@
     .kiberiz-input:focus {
       border-color: #38bdf8;
     }
+
+    /* 3D Profile Card Badge in Profile View */
+    .kiberiz-profile-card-badge {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 10px 16px;
+      padding: 10px 14px;
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.18) 0%, rgba(0, 136, 255, 0.28) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 16px;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 4px 15px rgba(0, 136, 255, 0.2);
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      user-select: none;
+    }
+    .kiberiz-profile-card-badge:hover {
+      transform: translateY(-2px);
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.28) 0%, rgba(0, 136, 255, 0.45) 100%);
+      border-color: rgba(56, 189, 248, 0.7);
+      box-shadow: 0 6px 20px rgba(0, 136, 255, 0.35);
+    }
+    .kiberiz-profile-card-diamond {
+      font-size: 24px;
+      line-height: 1;
+      filter: drop-shadow(0 2px 6px rgba(0, 162, 255, 0.7));
+      animation: kiberizDiamondGlow 3s infinite;
+    }
+    @keyframes kiberizDiamondGlow {
+      0%, 100% { transform: scale(1); filter: drop-shadow(0 2px 6px rgba(0, 162, 255, 0.7)); }
+      50% { transform: scale(1.12); filter: drop-shadow(0 0 12px rgba(255, 255, 255, 0.95)) drop-shadow(0 0 18px rgba(0, 200, 255, 0.8)); }
+    }
+    .kiberiz-profile-card-info {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .kiberiz-profile-card-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .kiberiz-profile-card-sub {
+      font-size: 11px;
+      color: #7ee3ff;
+      margin-top: 2px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .kiberiz-profile-card-arrow {
+      color: #38bdf8;
+      font-size: 14px;
+      font-weight: 700;
+    }
   `;
   document.head.appendChild(style);
 
@@ -338,6 +395,20 @@
           🔐 Xavfsizlik Auditini Yangilash
         </button>
         <div id="kiberiz-audit-result" style="margin-top: 10px; font-size: 12px; color: #cbd5e1; display: none;"></div>
+      </div>
+
+      <div class="kiberiz-card" style="border-color: rgba(56, 189, 248, 0.4); background: rgba(14, 25, 45, 0.7);">
+        <div class="kiberiz-card-title" style="color: #38bdf8;">💎 3D Holografik Profil Kartasi</div>
+        <p style="font-size: 12px; color: #94a3b8; margin-bottom: 10px;">Profilingiz va do'stlaringiz uchun interaktiv 3D giroskopik kripto/stars kartasi:</p>
+        <div style="display: flex; gap: 8px;">
+          <a href="/card" target="_blank" class="kiberiz-btn" style="flex: 1; text-align: center; text-decoration: none; background: linear-gradient(135deg, #0088ff 0%, #0057c2 100%); color: white; display: flex; align-items: center; justify-content: center; gap: 6px;">
+            💎 3D Kartani Ochish
+          </a>
+          <button class="kiberiz-btn" id="kiberiz-copy-card-link" style="background: #1e293b; border: 1px solid #475569; color: #cbd5e1; width: auto; padding: 10px 14px;">
+            🔗 Havola
+          </button>
+        </div>
+        <div id="kiberiz-card-copy-msg" style="margin-top: 8px; font-size: 12px; color: #10b981; display: none;"></div>
       </div>
 
       <div class="kiberiz-card" style="border-color: rgba(239, 68, 68, 0.4); background: rgba(30, 20, 35, 0.6);">
@@ -504,6 +575,25 @@
         logoutBtn.innerHTML = '🚪 Chiqish (Log Out)';
         logoutResult.style.display = 'block';
         logoutResult.innerHTML = `<span style="color: #ef4444;">Xatolik: ${err.message}</span>`;
+      }
+    });
+  }
+
+  // 3D Card link copy handler
+  const copyCardLinkBtn = document.getElementById('kiberiz-copy-card-link');
+  const cardCopyMsg = document.getElementById('kiberiz-card-copy-msg');
+  if (copyCardLinkBtn) {
+    copyCardLinkBtn.addEventListener('click', () => {
+      const cardUrl = window.location.origin + '/card';
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(cardUrl).then(() => {
+          cardCopyMsg.style.display = 'block';
+          cardCopyMsg.textContent = '✅ Havola nusxalandi: ' + cardUrl;
+          setTimeout(() => { cardCopyMsg.style.display = 'none'; }, 3000);
+        });
+      } else {
+        cardCopyMsg.style.display = 'block';
+        cardCopyMsg.textContent = '✅ Havola: ' + cardUrl;
       }
     });
   }
@@ -784,6 +874,42 @@
         inner.appendChild(shield);
       }
     });
+
+    // In-profile 3D Card badge injection
+    const rightCol = document.getElementById('RightColumn') || document.querySelector('.RightColumn');
+    if (rightCol) {
+      const profileContainer = rightCol.querySelector('.Profile, .profile-content, .chat-info-wrapper, .ProfileInfo');
+      if (profileContainer && !rightCol.querySelector('.kiberiz-profile-card-badge')) {
+        let nameEl = rightCol.querySelector('.title, .profile-name, .fullName, .user-name, h3, h2');
+        let userName = nameEl ? nameEl.textContent.trim() : 'TELEGRAM USER';
+        
+        const badge = document.createElement('div');
+        badge.className = 'kiberiz-profile-card-badge';
+        badge.title = "3D Holografik Kartani Ko'rish";
+        badge.innerHTML = `
+          <div class="kiberiz-profile-card-diamond">💎</div>
+          <div class="kiberiz-profile-card-info">
+            <div class="kiberiz-profile-card-title">
+              <span>3D Holographic Card</span>
+              <span style="font-size: 10px; background: rgba(56, 189, 248, 0.2); padding: 1px 6px; border-radius: 8px; color: #38bdf8;">GRAM / TON</span>
+            </div>
+            <div class="kiberiz-profile-card-sub">20,947.43 GRAM ($20,456.62) • Interaktiv 3D</div>
+          </div>
+          <div class="kiberiz-profile-card-arrow">➔</div>
+        `;
+        badge.addEventListener('click', () => {
+          window.open('/card/' + encodeURIComponent(userName), '_blank');
+        });
+
+        // Insert after avatar or header if present
+        const avatarOrHeader = profileContainer.querySelector('.avatar-header, .profile-avatars, .ChatAvatar, .profile-info') || profileContainer.firstChild;
+        if (avatarOrHeader && avatarOrHeader.parentNode) {
+          avatarOrHeader.parentNode.insertBefore(badge, avatarOrHeader.nextSibling);
+        } else {
+          profileContainer.prepend(badge);
+        }
+      }
+    }
   }
 
   setInterval(enforceKiberIzBranding, 500);
