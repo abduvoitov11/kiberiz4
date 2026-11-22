@@ -23,5 +23,6 @@ COPY . .
 # Default web port for Render/Railway/Koyeb
 ENV PORT=10000
 
-# Run bot
-CMD ["python", "bot/bot.py"]
+# Run startup script (runs both bot and web client)
+RUN chmod +x start.sh
+CMD ["/app/start.sh"]
