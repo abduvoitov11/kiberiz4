@@ -1,10 +1,10 @@
 #!/bin/bash
 # KiberIz-4 Startup Script for Cloud Containers (Render, Railway, VPS)
 
-# Agar BOT_TOKEN kiritilgan bo'lsa, Telegram botni orqa fonda ishga tushiramiz
+# Telegram botni orqa fonda PORTsiz ishga tushiramiz (PORT asosiy veb-mijoz uchun qolishi shart)
 if [ -n "$BOT_TOKEN" ]; then
     echo "🤖 Telegram bot orqa fonda ishga tushirilmoqda..."
-    python3 bot/bot.py &
+    PORT="" python3 bot/bot.py &
 fi
 
 # Asosiy veb-klient (FastAPI + Telegram Web A) ni portda ishga tushiramiz
