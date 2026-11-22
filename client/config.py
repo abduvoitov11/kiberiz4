@@ -31,4 +31,4 @@ MEDIA_CACHE_DIR.mkdir(parents=True, exist_ok=True)
 SESSION_FILE = str(DATA_DIR / "kiberiz_client_session")
 
 SERVER_HOST = os.getenv("CLIENT_HOST", "0.0.0.0")
-SERVER_PORT = int(os.getenv("CLIENT_PORT", "8088"))
+SERVER_PORT = int(os.getenv("PORT", os.getenv("CLIENT_PORT", "8088")))
