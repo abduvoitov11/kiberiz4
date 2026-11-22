@@ -293,19 +293,6 @@ async def websocket_live_shield(websocket: WebSocket):
     except Exception:
         telegram_engine.websocket_listeners.discard(websocket)
 
-@app.get("/card", response_class=HTMLResponse)
-@app.get("/card/{username}", response_class=HTMLResponse)
-async def serve_3d_card(username: Optional[str] = None):
-    template_path = BASE_DIR / "templates" / "card.html"
-    if template_path.exists():
-        with open(template_path, "r", encoding="utf-8") as f:
-            html = f.read()
-        if username:
-            clean_name = username.replace("@", "").strip().upper()
-            html = html.replace("PAVEL DUROV", clean_name)
-        return HTMLResponse(content=html)
-    return HTMLResponse("<h1>3D Card yuklanmoqda...</h1>")
-
 # Mount Telegram Web A client files at root / and /web_a
 web_a_dir = BASE_DIR / "web_a"
 if web_a_dir.exists():
