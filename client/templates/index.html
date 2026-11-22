@@ -162,221 +162,1316 @@
     </div>
 
     <!-- ======================================== -->
-    <!-- VIEW B: SETTINGS VIEW (Matches Image 2)  -->
+    <!-- VIEW B: SETTINGS VIEW (Full Telegram Web) -->
     <!-- ======================================== -->
-    <div id="viewSettings" class="hidden flex-1 flex flex-col overflow-hidden">
+    <div id="viewSettings" class="hidden flex-1 flex flex-col overflow-hidden relative bg-[#0e1217]">
       
-      <!-- Top Settings Header (Image 2 style) -->
-      <div class="h-14 px-3 flex items-center justify-between border-b border-white/5 shrink-0 relative">
-        <div class="flex items-center gap-2">
-          <button onclick="closeSettingsView()" title="Orqaga" class="w-10 h-10 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
-            <i data-lucide="arrow-left" class="w-5 h-5"></i>
-          </button>
-          <h3 class="text-sm font-bold text-[#f5f5f5]">Settings</h3>
+      <!-- ========================================== -->
+      <!-- PAGE 0: SETTINGS MAIN MENU (Image 1 & 19)   -->
+      <!-- ========================================== -->
+      <div id="settingsMainPage" class="flex-1 flex flex-col overflow-hidden">
+        <!-- Top Settings Header -->
+        <div class="h-14 px-3 flex items-center justify-between border-b border-white/5 shrink-0 relative">
+          <div class="flex items-center gap-2">
+            <button onclick="closeSettingsView()" title="Orqaga" class="w-10 h-10 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
+              <i data-lucide="arrow-left" class="w-5 h-5"></i>
+            </button>
+            <h3 class="text-sm font-bold text-[#f5f5f5]">Settings</h3>
+          </div>
+
+          <div class="flex items-center gap-1 relative">
+            <button onclick="toggleSettingsSearch()" title="Qidirish" class="w-9 h-9 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
+              <i data-lucide="search" class="w-4 h-4"></i>
+            </button>
+            <button onclick="openSettingsSubView('subViewEditProfile')" title="Tahrirlash" class="w-9 h-9 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
+              <i data-lucide="edit-3" class="w-4 h-4"></i>
+            </button>
+            <button onclick="toggleSettingsMoreMenu(event)" title="Yana" class="w-9 h-9 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
+              <i data-lucide="more-vertical" class="w-4 h-4"></i>
+            </button>
+
+            <!-- Settings More Dropdown Popover -->
+            <div id="settingsMoreMenu" class="hidden absolute top-12 right-0 w-52 liquid-panel rounded-2xl shadow-2xl z-50 p-1.5 space-y-1 select-none border border-white/10 text-xs">
+              <button onclick="openSettingsSubView('subViewEditProfile'); closeSettingsMoreMenu()" class="w-full px-3 py-2 rounded-xl hover:bg-white/10 flex items-center gap-2.5 text-[#f5f5f5] text-left transition-colors">
+                <i data-lucide="edit-3" class="w-4 h-4 text-[#8774e1]"></i>
+                <span>Edit Profile</span>
+              </button>
+              <button onclick="openModal('modalQRCode'); closeSettingsMoreMenu()" class="w-full px-3 py-2 rounded-xl hover:bg-white/10 flex items-center gap-2.5 text-[#f5f5f5] text-left transition-colors">
+                <i data-lucide="qr-code" class="w-4 h-4 text-sky-400"></i>
+                <span>My QR Code</span>
+              </button>
+              <button onclick="runClearCache(); closeSettingsMoreMenu()" class="w-full px-3 py-2 rounded-xl hover:bg-white/10 flex items-center gap-2.5 text-[#f5f5f5] text-left transition-colors">
+                <i data-lucide="trash-2" class="w-4 h-4 text-amber-400"></i>
+                <span>Clear Cache</span>
+              </button>
+              <div class="h-[1px] bg-white/5 my-1"></div>
+              <button onclick="handleLogout()" class="w-full px-3 py-2 rounded-xl hover:bg-rose-500/20 flex items-center gap-2.5 text-rose-400 text-left transition-colors">
+                <i data-lucide="log-out" class="w-4 h-4"></i>
+                <span>Log Out</span>
+              </button>
+            </div>
+          </div>
         </div>
 
-        <div class="flex items-center gap-1 relative">
-          <button onclick="toggleSettingsSearch()" title="Qidirish" class="w-9 h-9 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
-            <i data-lucide="search" class="w-4 h-4"></i>
-          </button>
-          <button onclick="openEditProfileModal()" title="Tahrirlash" class="w-9 h-9 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
-            <i data-lucide="edit-3" class="w-4 h-4"></i>
-          </button>
-          <button onclick="toggleSettingsMoreMenu(event)" title="Yana" class="w-9 h-9 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
-            <i data-lucide="more-vertical" class="w-4 h-4"></i>
-          </button>
+        <!-- Settings Search Bar -->
+        <div id="settingsSearchBar" class="hidden px-4 py-2 border-b border-white/5 bg-white/[0.02]">
+          <div class="relative">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-[#aaaaaa] absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="settingsSearchInput" oninput="filterSettingsItems(this.value)" placeholder="Search settings..." class="w-full h-8 pl-8 pr-7 liquid-input rounded-xl text-xs text-white placeholder-[#aaaaaa] focus:outline-none">
+            <button onclick="toggleSettingsSearch()" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#aaaaaa] hover:text-white">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
 
-          <!-- Settings More Dropdown Popover -->
-          <div id="settingsMoreMenu" class="hidden absolute top-12 right-0 w-52 liquid-panel rounded-2xl shadow-2xl z-50 p-1.5 space-y-1 select-none border border-white/10 text-xs">
-            <button onclick="openEditProfileModal(); closeSettingsMoreMenu()" class="w-full px-3 py-2 rounded-xl hover:bg-white/10 flex items-center gap-2.5 text-[#f5f5f5] text-left transition-colors">
-              <i data-lucide="edit-3" class="w-4 h-4 text-[#8774e1]"></i>
-              <span>Profilni tahrirlash</span>
+        <!-- Settings Body Scrollable -->
+        <div class="flex-1 overflow-y-auto custom-scrollbar p-3.5 space-y-3.5">
+          
+          <!-- Center Profile Avatar & Name -->
+          <div class="text-center py-1">
+            <div id="settingsAvatarContainer" class="w-20 h-20 rounded-full mx-auto flex items-center justify-center font-bold text-white text-2xl bg-gradient-to-tr from-[#8774e1] to-[#6b52d7] shadow-xl relative mb-2 overflow-hidden cursor-pointer group" onclick="document.getElementById('profilePhotoFileInput').click()" title="Change profile photo">
+              <span id="settingsAvatarLetter">T</span>
+              <div class="absolute bottom-0 right-0 w-6 h-6 rounded-full bg-[#8774e1] border-2 border-[#1e1e1e] flex items-center justify-center text-white text-[10px] group-hover:scale-110 transition-transform">
+                <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+              </div>
+            </div>
+            <input type="file" id="profilePhotoFileInput" accept="image/*" class="hidden" onchange="handleProfilePhotoUpload(event)">
+            <h4 id="settingsDisplayName" class="text-base font-bold text-[#f5f5f5]">To'rabek Abduvoitov</h4>
+            <p id="settingsBioDisplay" class="text-xs text-[#aaaaaa] mt-0.5">online</p>
+          </div>
+
+          <!-- Contact Cards Section (Image 2 style) -->
+          <div class="liquid-card rounded-2xl overflow-hidden divide-y divide-white/5">
+            <!-- Phone Card -->
+            <div onclick="copyToClipboard(document.getElementById('settingsPhoneDisplay').innerText, 'Phone number copied!')" class="p-3.5 flex items-center gap-3.5 cursor-pointer hover:bg-white/5 transition-colors group">
+              <div class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+                <i data-lucide="phone" class="w-4 h-4"></i>
+              </div>
+              <div class="flex-1 min-w-0">
+                <p id="settingsPhoneDisplay" class="text-xs font-semibold text-[#f5f5f5] font-mono">+998 90 000 00 00</p>
+                <p class="text-[11px] text-[#aaaaaa]">Phone</p>
+              </div>
+              <i data-lucide="copy" class="w-3.5 h-3.5 text-[#aaaaaa] opacity-0 group-hover:opacity-100 transition-opacity"></i>
+            </div>
+
+            <!-- Username Card -->
+            <div onclick="copyToClipboard(document.getElementById('settingsUsernameDisplay').innerText, 'Username copied!')" class="p-3.5 flex items-center gap-3.5 cursor-pointer hover:bg-white/5 transition-colors group">
+              <div class="w-9 h-9 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center shrink-0">
+                <i data-lucide="at-sign" class="w-4 h-4"></i>
+              </div>
+              <div class="flex-1 min-w-0">
+                <p id="settingsUsernameDisplay" class="text-xs font-semibold text-[#8774e1] font-mono">@Torabek_Abduvoitov</p>
+                <p class="text-[11px] text-[#aaaaaa]">Username</p>
+              </div>
+              <button onclick="event.stopPropagation(); openModal('modalQRCode')" title="QR Code" class="text-[#aaaaaa] hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition-colors">
+                <i data-lucide="qr-code" class="w-4 h-4"></i>
+              </button>
+            </div>
+
+            <!-- Birthday Card -->
+            <div onclick="openSettingsSubView('subViewEditProfile')" class="p-3.5 flex items-center gap-3.5 cursor-pointer hover:bg-white/5 transition-colors group">
+              <div class="w-9 h-9 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center shrink-0">
+                <i data-lucide="cake" class="w-4 h-4"></i>
+              </div>
+              <div class="flex-1 min-w-0">
+                <p id="settingsBirthdayDisplay" class="text-xs font-semibold text-[#f5f5f5]">September 17 (23 years old)</p>
+                <p class="text-[11px] text-[#aaaaaa]">Birthday</p>
+              </div>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-[#aaaaaa]"></i>
+            </div>
+          </div>
+
+          <!-- GROUP 1: Primary Settings (Matches Image 1) -->
+          <div id="settingsOptionsList" class="liquid-card rounded-2xl overflow-hidden divide-y divide-white/5 text-xs">
+            <!-- Account -->
+            <div onclick="openSettingsSubView('subViewEditProfile')" data-settings-item="account hisob username bio telefon profil" class="p-3.5 flex items-center gap-3.5 hover:bg-white/5 cursor-pointer transition-colors">
+              <div class="w-8 h-8 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center shrink-0">
+                <i data-lucide="user" class="w-4 h-4"></i>
+              </div>
+              <div class="flex-1">
+                <p class="font-semibold text-[#f5f5f5]">Account</p>
+                <p class="text-[11px] text-[#aaaaaa]">Username, Bio, Birthday</p>
+              </div>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-[#aaaaaa]"></i>
+            </div>
+
+            <!-- General Settings -->
+            <div onclick="openSettingsSubView('subViewGeneral')" data-settings-item="general umumiy mavzu wallpaper fon shrift" class="p-3.5 flex items-center gap-3.5 hover:bg-white/5 cursor-pointer transition-colors">
+              <div class="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
+                <i data-lucide="sliders" class="w-4 h-4"></i>
+              </div>
+              <div class="flex-1">
+                <p class="font-semibold text-[#f5f5f5]">General Settings</p>
+                <p class="text-[11px] text-[#aaaaaa]">Wallpaper, Theme, Keyboard</p>
+              </div>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-[#aaaaaa]"></i>
+            </div>
+
+            <!-- Notifications -->
+            <div onclick="openSettingsSubView('subViewNotifications')" data-settings-item="notifications bildirishnoma ovoz signal badge" class="p-3.5 flex items-center gap-3.5 hover:bg-white/5 cursor-pointer transition-colors">
+              <div class="w-8 h-8 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center shrink-0">
+                <i data-lucide="bell" class="w-4 h-4"></i>
+              </div>
+              <div class="flex-1">
+                <p class="font-semibold text-[#f5f5f5]">Notifications</p>
+                <p class="text-[11px] text-[#aaaaaa]">Sounds, Calls, Badges</p>
+              </div>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-[#aaaaaa]"></i>
+            </div>
+
+            <!-- Privacy and Security -->
+            <div onclick="openSettingsSubView('subViewPrivacy')" data-settings-item="privacy xavfsizlik 2fa sessiya qurilma audit passcode" class="p-3.5 flex items-center gap-3.5 hover:bg-white/5 cursor-pointer transition-colors">
+              <div class="w-8 h-8 rounded-xl bg-slate-500/20 text-slate-300 flex items-center justify-center shrink-0">
+                <i data-lucide="lock" class="w-4 h-4"></i>
+              </div>
+              <div class="flex-1">
+                <p class="font-semibold text-[#f5f5f5]">Privacy and Security</p>
+                <p class="text-[11px] text-[#aaaaaa]">Last Seen, Password, Blocked Users</p>
+              </div>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-[#aaaaaa]"></i>
+            </div>
+
+            <!-- Data and Storage -->
+            <div onclick="openSettingsSubView('subViewDataStorage')" data-settings-item="data storage xotira kesh tozalash media yuklash" class="p-3.5 flex items-center gap-3.5 hover:bg-white/5 cursor-pointer transition-colors">
+              <div class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+                <i data-lucide="hard-drive" class="w-4 h-4"></i>
+              </div>
+              <div class="flex-1">
+                <p class="font-semibold text-[#f5f5f5]">Data and Storage</p>
+                <p class="text-[11px] text-[#aaaaaa]">Media Download, Cache</p>
+              </div>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-[#aaaaaa]"></i>
+            </div>
+
+            <!-- Chat Folders -->
+            <div onclick="openSettingsSubView('subViewChatFolders')" data-settings-item="folders jildlar saralash guruh kanal bot" class="p-3.5 flex items-center gap-3.5 hover:bg-white/5 cursor-pointer transition-colors">
+              <div class="w-8 h-8 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center shrink-0">
+                <i data-lucide="folder" class="w-4 h-4"></i>
+              </div>
+              <div class="flex-1">
+                <p class="font-semibold text-[#f5f5f5]">Chat Folders</p>
+                <p class="text-[11px] text-[#aaaaaa]">Folders, Tabs View</p>
+              </div>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-[#aaaaaa]"></i>
+            </div>
+          </div>
+
+          <!-- GROUP 2: Additional Settings (Matches Image 19) -->
+          <div class="liquid-card rounded-2xl overflow-hidden divide-y divide-white/5 text-xs">
+            <!-- Stickers and Emoji -->
+            <div onclick="openSettingsSubView('subViewStickers')" data-settings-item="stickers emoji reaksiyalar stiker" class="p-3.5 flex items-center gap-3.5 hover:bg-white/5 cursor-pointer transition-colors">
+              <div class="w-8 h-8 rounded-xl bg-pink-500/20 text-pink-400 flex items-center justify-center shrink-0">
+                <i data-lucide="smile" class="w-4 h-4"></i>
+              </div>
+              <div class="flex-1">
+                <p class="font-semibold text-[#f5f5f5]">Stickers and Emoji</p>
+                <p class="text-[11px] text-[#aaaaaa]">Stickers, Emoji, Reactions</p>
+              </div>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-[#aaaaaa]"></i>
+            </div>
+
+            <!-- Language -->
+            <div onclick="openSettingsSubView('subViewLanguage')" data-settings-item="language til translate tarjima" class="p-3.5 flex items-center gap-3.5 hover:bg-white/5 cursor-pointer transition-colors">
+              <div class="w-8 h-8 rounded-xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center shrink-0">
+                <i data-lucide="globe" class="w-4 h-4"></i>
+              </div>
+              <div class="flex-1">
+                <p class="font-semibold text-[#f5f5f5]">Language</p>
+                <p class="text-[11px] text-[#aaaaaa]">English, Translate Messages</p>
+              </div>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-[#aaaaaa]"></i>
+            </div>
+
+            <!-- Keyboard Shortcuts -->
+            <div onclick="openSettingsSubView('subViewShortcuts')" data-settings-item="keyboard shortcuts klaviatura hotkeys" class="p-3.5 flex items-center gap-3.5 hover:bg-white/5 cursor-pointer transition-colors">
+              <div class="w-8 h-8 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center shrink-0">
+                <i data-lucide="keyboard" class="w-4 h-4"></i>
+              </div>
+              <div class="flex-1">
+                <p class="font-semibold text-[#f5f5f5]">Keyboard Shortcuts</p>
+                <p class="text-[11px] text-[#aaaaaa]">Hotkeys, conflicts and custom keys</p>
+              </div>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-[#aaaaaa]"></i>
+            </div>
+
+            <!-- Active Sessions -->
+            <div onclick="openSettingsSubView('subViewSessions')" data-settings-item="sessions qurilmalar aktiv faol sessiyalar" class="p-3.5 flex items-center gap-3.5 hover:bg-white/5 cursor-pointer transition-colors">
+              <div class="w-8 h-8 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center shrink-0">
+                <i data-lucide="smartphone" class="w-4 h-4"></i>
+              </div>
+              <div class="flex-1">
+                <p class="font-semibold text-[#f5f5f5]">Active Sessions</p>
+                <p class="text-[11px] text-[#aaaaaa]">Sessions, Automatically terminate</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-full bg-white/10 text-white font-mono text-[10px] font-bold">2</span>
+                <i data-lucide="chevron-right" class="w-4 h-4 text-[#aaaaaa]"></i>
+              </div>
+            </div>
+
+            <!-- Animations and Performance -->
+            <div onclick="openSettingsSubView('subViewAnimations')" data-settings-item="animations performance animatsiya tezlik autoplay" class="p-3.5 flex items-center gap-3.5 hover:bg-white/5 cursor-pointer transition-colors">
+              <div class="w-8 h-8 rounded-xl bg-teal-500/20 text-teal-400 flex items-center justify-center shrink-0">
+                <i data-lucide="zap" class="w-4 h-4"></i>
+              </div>
+              <div class="flex-1">
+                <p class="font-semibold text-[#f5f5f5]">Animations and Performance</p>
+                <p class="text-[11px] text-[#aaaaaa]">Animation Level, Autoplay</p>
+              </div>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-[#aaaaaa]"></i>
+            </div>
+          </div>
+
+          <!-- GROUP 3: Telegram Services (Matches Image 19) -->
+          <div class="liquid-card rounded-2xl overflow-hidden divide-y divide-white/5 text-xs">
+            <div onclick="showToast('Telegram Premium: All features active!', 'star')" class="p-3.5 flex items-center gap-3.5 hover:bg-white/5 cursor-pointer transition-colors">
+              <div class="w-8 h-8 rounded-xl bg-purple-500/20 text-[#8774e1] flex items-center justify-center shrink-0">
+                <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+              </div>
+              <div class="flex-1 font-semibold text-[#f5f5f5]">Telegram Premium</div>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-[#aaaaaa]"></i>
+            </div>
+
+            <div onclick="showToast('My Stars: 0 ⭐')" class="p-3.5 flex items-center gap-3.5 hover:bg-white/5 cursor-pointer transition-colors">
+              <div class="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
+                <i data-lucide="sparkles" class="w-4 h-4"></i>
+              </div>
+              <div class="flex-1 font-semibold text-[#f5f5f5]">My Stars</div>
+              <span class="text-[#aaaaaa] font-mono">0 ⭐</span>
+            </div>
+
+            <div onclick="showToast('Gram Earnings: 0 💎')" class="p-3.5 flex items-center gap-3.5 hover:bg-white/5 cursor-pointer transition-colors">
+              <div class="w-8 h-8 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center shrink-0">
+                <i data-lucide="trending-up" class="w-4 h-4"></i>
+              </div>
+              <div class="flex-1 font-semibold text-[#f5f5f5]">Gram Earnings</div>
+              <span class="text-[#aaaaaa] font-mono">0 💎</span>
+            </div>
+
+            <div onclick="showToast('Send a Gift to Friends!')" class="p-3.5 flex items-center gap-3.5 hover:bg-white/5 cursor-pointer transition-colors">
+              <div class="w-8 h-8 rounded-xl bg-orange-500/20 text-orange-400 flex items-center justify-center shrink-0">
+                <i data-lucide="gift" class="w-4 h-4"></i>
+              </div>
+              <div class="flex-1 font-semibold text-[#f5f5f5]">Send a Gift</div>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-[#aaaaaa]"></i>
+            </div>
+          </div>
+
+          <!-- GROUP 4: Support & Legal (Matches Image 19) -->
+          <div class="liquid-card rounded-2xl overflow-hidden divide-y divide-white/5 text-xs">
+            <div onclick="showToast('Telegram Support Chat')" class="p-3.5 flex items-center gap-3.5 hover:bg-white/5 cursor-pointer transition-colors">
+              <div class="w-8 h-8 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center shrink-0">
+                <i data-lucide="message-circle" class="w-4 h-4"></i>
+              </div>
+              <div class="flex-1 font-semibold text-[#f5f5f5]">Ask a Question</div>
+            </div>
+
+            <div onclick="window.open('https://telegram.org/faq', '_blank')" class="p-3.5 flex items-center gap-3.5 hover:bg-white/5 cursor-pointer transition-colors">
+              <div class="w-8 h-8 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center shrink-0">
+                <i data-lucide="help-circle" class="w-4 h-4"></i>
+              </div>
+              <div class="flex-1 font-semibold text-[#f5f5f5]">Telegram FAQ</div>
+            </div>
+
+            <div onclick="window.open('https://telegram.org/privacy', '_blank')" class="p-3.5 flex items-center gap-3.5 hover:bg-white/5 cursor-pointer transition-colors">
+              <div class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+                <i data-lucide="shield" class="w-4 h-4"></i>
+              </div>
+              <div class="flex-1 font-semibold text-[#f5f5f5]">Privacy Policy</div>
+            </div>
+          </div>
+
+          <!-- Log Out Button -->
+          <div class="liquid-card rounded-2xl overflow-hidden text-xs">
+            <div onclick="handleLogout()" class="p-3.5 flex items-center gap-3.5 hover:bg-rose-500/10 text-rose-400 cursor-pointer transition-colors">
+              <div class="w-8 h-8 rounded-xl bg-rose-500/20 flex items-center justify-center shrink-0">
+                <i data-lucide="log-out" class="w-4 h-4"></i>
+              </div>
+              <div class="flex-1 font-semibold">
+                Log Out
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ========================================== -->
+      <!-- SUBVIEW 1: EDIT PROFILE (Matches Image 2)   -->
+      <!-- ========================================== -->
+      <div id="subViewEditProfile" class="hidden flex-1 flex flex-col overflow-hidden">
+        <div class="h-14 px-3 flex items-center justify-between border-b border-white/5 shrink-0">
+          <div class="flex items-center gap-2">
+            <button onclick="backToSettingsMain()" title="Back" class="w-10 h-10 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
+              <i data-lucide="arrow-left" class="w-5 h-5"></i>
             </button>
-            <button onclick="openModal('modalQRCode'); closeSettingsMoreMenu()" class="w-full px-3 py-2 rounded-xl hover:bg-white/10 flex items-center gap-2.5 text-[#f5f5f5] text-left transition-colors">
-              <i data-lucide="qr-code" class="w-4 h-4 text-sky-400"></i>
-              <span>Mening QR-kodim</span>
+            <h3 class="text-sm font-bold text-[#f5f5f5]">Edit profile</h3>
+          </div>
+          <button onclick="saveEditProfile()" title="Save changes" class="w-9 h-9 rounded-full bg-[#8774e1] hover:bg-[#7c69ef] text-white flex items-center justify-center transition-all shadow-md active:scale-95">
+            <i data-lucide="check" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-4 text-xs">
+          <!-- Profile Photo with Camera Overlay -->
+          <div class="text-center py-2">
+            <div onclick="document.getElementById('editSubProfileFileInput').click()" class="w-24 h-24 rounded-full mx-auto relative overflow-hidden cursor-pointer group shadow-2xl bg-gradient-to-tr from-[#8774e1] to-[#6b52d7] flex items-center justify-center text-white text-3xl font-bold">
+              <span id="editSubAvatarLetter">T</span>
+              <img id="editSubAvatarImg" class="hidden w-full h-full object-cover" alt="Profile">
+              <div class="absolute inset-0 bg-black/40 flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-white text-[11px] font-semibold gap-1">
+                <i data-lucide="camera" class="w-6 h-6"></i>
+                <span>Change</span>
+              </div>
+            </div>
+            <input type="file" id="editSubProfileFileInput" accept="image/*" class="hidden" onchange="handleProfilePhotoUpload(event)">
+          </div>
+
+          <!-- First Name & Last Name -->
+          <div class="space-y-3">
+            <div>
+              <label class="text-[11px] text-[#aaaaaa] font-medium block mb-1">First name (required)</label>
+              <input type="text" id="editSubFirstName" value="To'rabek" class="w-full h-10 px-3.5 liquid-input rounded-xl text-xs text-white placeholder-[#aaaaaa] focus:outline-none">
+            </div>
+
+            <div>
+              <label class="text-[11px] text-[#aaaaaa] font-medium block mb-1">Last name</label>
+              <input type="text" id="editSubLastName" placeholder="Last name" class="w-full h-10 px-3.5 liquid-input rounded-xl text-xs text-white placeholder-[#aaaaaa] focus:outline-none">
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-[11px] text-[#aaaaaa] font-medium">Bio</label>
+                <span id="editSubBioCount" class="text-[10px] text-[#aaaaaa] font-mono">41 / 70</span>
+              </div>
+              <textarea id="editSubBio" maxlength="70" oninput="updateBioCounter(this)" rows="2" class="w-full p-3 liquid-input rounded-xl text-xs text-white placeholder-[#aaaaaa] focus:outline-none resize-none">https://abduvoitov11.github.io/portfolio/</textarea>
+              <p class="text-[11px] text-[#aaaaaa] mt-1 leading-relaxed">Any details such as age, occupation or city. Example: 23 y.o. designer from San Francisco</p>
+            </div>
+          </div>
+
+          <!-- Birthday Card (Image 2 exact) -->
+          <div class="liquid-card rounded-2xl p-3.5 flex items-center gap-3.5">
+            <div class="w-9 h-9 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center shrink-0">
+              <i data-lucide="cake" class="w-4 h-4"></i>
+            </div>
+            <div class="flex-1">
+              <p class="font-semibold text-white">Birthday</p>
+              <p class="text-[11px] text-[#aaaaaa]">Choose who can see your birthday in Settings &gt;</p>
+            </div>
+            <span class="text-xs text-[#8774e1] font-semibold">September 17</span>
+          </div>
+
+          <!-- Username Card (Image 2 exact) -->
+          <div class="space-y-1">
+            <label class="text-[11px] text-[#aaaaaa] font-medium block">Username</label>
+            <div class="relative">
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8774e1] font-mono text-xs">@</span>
+              <input type="text" id="editSubUsername" value="Torabek_Abduvoitov" class="w-full h-10 pl-8 pr-3 liquid-input rounded-xl text-xs text-white font-mono placeholder-[#aaaaaa] focus:outline-none">
+            </div>
+            <p class="text-[11px] text-[#aaaaaa] mt-1 leading-relaxed">You can choose a username on Telegram. If you do, people will be able to find you by this username and contact you without knowing your phone number.</p>
+          </div>
+
+          <button onclick="saveEditProfile()" class="w-full py-2.5 rounded-xl bg-[#8774e1] hover:bg-[#7c69ef] text-white font-bold text-xs transition-all shadow-md shadow-purple-500/25 mt-2">
+            Save Profile Changes
+          </button>
+        </div>
+      </div>
+
+      <!-- ========================================== -->
+      <!-- SUBVIEW 2: GENERAL (Matches Image 3)        -->
+      <!-- ========================================== -->
+      <div id="subViewGeneral" class="hidden flex-1 flex flex-col overflow-hidden">
+        <div class="h-14 px-3 flex items-center justify-between border-b border-white/5 shrink-0">
+          <div class="flex items-center gap-2">
+            <button onclick="backToSettingsMain()" title="Back" class="w-10 h-10 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
+              <i data-lucide="arrow-left" class="w-5 h-5"></i>
             </button>
-            <button onclick="runClearCache(); closeSettingsMoreMenu()" class="w-full px-3 py-2 rounded-xl hover:bg-white/10 flex items-center gap-2.5 text-[#f5f5f5] text-left transition-colors">
-              <i data-lucide="trash-2" class="w-4 h-4 text-amber-400"></i>
-              <span>Keshni tozalash</span>
-            </button>
-            <div class="h-[1px] bg-white/5 my-1"></div>
-            <button onclick="handleLogout()" class="w-full px-3 py-2 rounded-xl hover:bg-rose-500/20 flex items-center gap-2.5 text-rose-400 text-left transition-colors">
-              <i data-lucide="log-out" class="w-4 h-4"></i>
-              <span>Hisobdan chiqish</span>
-            </button>
+            <h3 class="text-sm font-bold text-[#f5f5f5]">General</h3>
+          </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-4 text-xs">
+          <!-- Message Font Size (Image 3 exact) -->
+          <div class="liquid-card rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="font-semibold text-white">Message Font Size</span>
+              <span id="genFontSizeDisplay" class="font-bold text-[#8774e1] font-mono text-sm">16</span>
+            </div>
+            <input type="range" id="genFontSizeSlider" min="12" max="24" value="16" oninput="changeMessageFontSize(this.value)" class="w-full accent-[#8774e1] cursor-pointer">
+          </div>
+
+          <!-- Chat Wallpaper Button (Image 3 exact) -->
+          <div onclick="showWallpaperPicker()" class="liquid-card rounded-2xl p-3.5 flex items-center gap-3.5 cursor-pointer hover:bg-white/5 transition-colors">
+            <div class="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
+              <i data-lucide="palette" class="w-4 h-4"></i>
+            </div>
+            <div class="flex-1 font-semibold text-white">Chat Wallpaper</div>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-[#aaaaaa]"></i>
+          </div>
+
+          <!-- Color Theme Previews (Image 3 exact cards) -->
+          <div class="liquid-card rounded-2xl p-4 space-y-3">
+            <span class="font-semibold text-[#aaaaaa] block mb-2">Color theme</span>
+            
+            <div class="grid grid-cols-4 gap-2">
+              <!-- Blue Diamond Theme -->
+              <div onclick="applyTelegramColorTheme('blue')" class="liquid-card rounded-xl p-2 cursor-pointer border border-[#8774e1] text-center hover:scale-105 transition-transform flex flex-col items-center gap-1.5 bg-gradient-to-b from-[#17212b] to-[#0e1621]">
+                <div class="w-full h-8 rounded-lg bg-sky-500/20 flex items-center justify-center text-sky-400 text-xs">💎</div>
+                <span class="text-[10px] text-white">Blue</span>
+              </div>
+              <!-- Green Teacher Theme -->
+              <div onclick="applyTelegramColorTheme('green')" class="liquid-card rounded-xl p-2 cursor-pointer border border-white/10 text-center hover:scale-105 transition-transform flex flex-col items-center gap-1.5 bg-gradient-to-b from-[#13221c] to-[#0b1612]">
+                <div class="w-full h-8 rounded-lg bg-emerald-500/20 flex items-center justify-center text-emerald-400 text-xs">🧑‍🏫</div>
+                <span class="text-[10px] text-white">Green</span>
+              </div>
+              <!-- Pink Tulip Theme -->
+              <div onclick="applyTelegramColorTheme('pink')" class="liquid-card rounded-xl p-2 cursor-pointer border border-white/10 text-center hover:scale-105 transition-transform flex flex-col items-center gap-1.5 bg-gradient-to-b from-[#25151e] to-[#170c12]">
+                <div class="w-full h-8 rounded-lg bg-rose-500/20 flex items-center justify-center text-rose-400 text-xs">🌷</div>
+                <span class="text-[10px] text-white">Tulip</span>
+              </div>
+              <!-- Violet Heart Theme -->
+              <div onclick="applyTelegramColorTheme('violet')" class="liquid-card rounded-xl p-2 cursor-pointer border border-white/10 text-center hover:scale-105 transition-transform flex flex-col items-center gap-1.5 bg-gradient-to-b from-[#1e152e] to-[#120c1d]">
+                <div class="w-full h-8 rounded-lg bg-purple-500/20 flex items-center justify-center text-purple-400 text-xs">💜</div>
+                <span class="text-[10px] text-white">Violet</span>
+              </div>
+            </div>
+
+            <!-- Radio Theme Mode (Image 3 exact) -->
+            <div class="pt-3 space-y-2 border-t border-white/5">
+              <label class="flex items-center gap-3 cursor-pointer">
+                <input type="radio" name="genThemeMode" value="system" onchange="applyModeTheme('system')" class="accent-[#8774e1] w-4 h-4">
+                <span class="text-white">System</span>
+              </label>
+              <label class="flex items-center gap-3 cursor-pointer">
+                <input type="radio" name="genThemeMode" value="light" onchange="applyModeTheme('light')" class="accent-[#8774e1] w-4 h-4">
+                <span class="text-white">Light</span>
+              </label>
+              <label class="flex items-center gap-3 cursor-pointer">
+                <input type="radio" name="genThemeMode" value="dark" checked onchange="applyModeTheme('dark')" class="accent-[#8774e1] w-4 h-4">
+                <span class="text-white font-semibold">Dark</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Time Format (Image 3 exact) -->
+          <div class="liquid-card rounded-2xl p-4 space-y-2">
+            <span class="font-semibold text-[#aaaaaa] block mb-2">Time format</span>
+            <label class="flex items-center gap-3 cursor-pointer">
+              <input type="radio" name="genTimeFormat" value="12" onchange="applyTimeFormat('12')" class="accent-[#8774e1] w-4 h-4">
+              <span class="text-white">12-hour</span>
+            </label>
+            <label class="flex items-center gap-3 cursor-pointer">
+              <input type="radio" name="genTimeFormat" value="24" checked onchange="applyTimeFormat('24')" class="accent-[#8774e1] w-4 h-4">
+              <span class="text-white font-semibold">24-hour</span>
+            </label>
+          </div>
+
+          <!-- Keyboard Auto Replacement (Image 3 exact) -->
+          <div class="liquid-card rounded-2xl p-4 space-y-2">
+            <span class="font-semibold text-[#aaaaaa] block mb-2">Keyboard</span>
+            <label class="flex items-start gap-3 cursor-pointer">
+              <input type="checkbox" id="genAutoReplacements" checked onchange="showToast('Auto replacements updated')" class="accent-[#8774e1] w-4 h-4 rounded mt-0.5">
+              <div>
+                <span class="text-white font-semibold block">Automatic text replacements</span>
+                <span class="text-[11px] text-[#aaaaaa]">Convert --, &lt;&lt; and &gt;&gt; as you type</span>
+              </div>
+            </label>
           </div>
         </div>
       </div>
 
-      <!-- Settings Search Bar -->
-      <div id="settingsSearchBar" class="hidden px-4 py-2 border-b border-white/5 bg-white/[0.02]">
-        <div class="relative">
-          <i data-lucide="search" class="w-3.5 h-3.5 text-[#aaaaaa] absolute left-3 top-1/2 -translate-y-1/2"></i>
-          <input type="text" id="settingsSearchInput" oninput="filterSettingsItems(this.value)" placeholder="Sozlamalardan qidirish..." class="w-full h-8 pl-8 pr-7 liquid-input rounded-xl text-xs text-white placeholder-[#aaaaaa] focus:outline-none">
-          <button onclick="toggleSettingsSearch()" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#aaaaaa] hover:text-white">
-            <i data-lucide="x" class="w-3.5 h-3.5"></i>
-          </button>
+      <!-- ========================================== -->
+      <!-- SUBVIEW 3: PRIVACY & SECURITY (Img 4 & 5)   -->
+      <!-- ========================================== -->
+      <div id="subViewPrivacy" class="hidden flex-1 flex flex-col overflow-hidden">
+        <div class="h-14 px-3 flex items-center justify-between border-b border-white/5 shrink-0">
+          <div class="flex items-center gap-2">
+            <button onclick="backToSettingsMain()" title="Back" class="w-10 h-10 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
+              <i data-lucide="arrow-left" class="w-5 h-5"></i>
+            </button>
+            <h3 class="text-sm font-bold text-[#f5f5f5]">Privacy and Security</h3>
+          </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-4 text-xs">
+          <!-- Top Security Toggles (Image 5 exact) -->
+          <div class="liquid-card rounded-2xl overflow-hidden divide-y divide-white/5">
+            <div onclick="showToast('Blocked Users: 4 contacts')" class="p-3.5 flex items-center gap-3.5 cursor-pointer hover:bg-white/5 transition-colors">
+              <div class="w-8 h-8 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center shrink-0">
+                <i data-lucide="ban" class="w-4 h-4"></i>
+              </div>
+              <div class="flex-1 font-semibold text-white">Blocked Users</div>
+              <span class="text-[#aaaaaa] font-mono">4</span>
+            </div>
+
+            <div onclick="togglePasscodeSetting()" class="p-3.5 flex items-center gap-3.5 cursor-pointer hover:bg-white/5 transition-colors">
+              <div class="w-8 h-8 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center shrink-0">
+                <i data-lucide="lock" class="w-4 h-4"></i>
+              </div>
+              <div class="flex-1 font-semibold text-white">Passcode Lock</div>
+              <span id="passcodeStatusLabel" class="text-[#aaaaaa]">Disabled</span>
+            </div>
+
+            <div onclick="toggle2FASetting()" class="p-3.5 flex items-center gap-3.5 cursor-pointer hover:bg-white/5 transition-colors">
+              <div class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+                <i data-lucide="shield-check" class="w-4 h-4"></i>
+              </div>
+              <div class="flex-1 font-semibold text-white">Two-Step Verification</div>
+              <span id="twoFaStatusLabel" class="text-[#aaaaaa]">Disabled</span>
+            </div>
+
+            <div onclick="showToast('Passkeys: WebAuthn ready')" class="p-3.5 flex items-center gap-3.5 cursor-pointer hover:bg-white/5 transition-colors">
+              <div class="w-8 h-8 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center shrink-0">
+                <i data-lucide="key" class="w-4 h-4"></i>
+              </div>
+              <div class="flex-1 font-semibold text-white">Passkeys</div>
+              <span class="text-[#aaaaaa]">Disabled</span>
+            </div>
+
+            <div onclick="showToast('Auto-Delete Messages: Disabled')" class="p-3.5 flex items-center gap-3.5 cursor-pointer hover:bg-white/5 transition-colors">
+              <div class="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
+                <i data-lucide="clock" class="w-4 h-4"></i>
+              </div>
+              <div class="flex-1 font-semibold text-white">Auto-Delete Messages</div>
+              <span class="text-[#aaaaaa]">Disabled</span>
+            </div>
+          </div>
+
+          <!-- Privacy Details (Image 4 & 5 exact) -->
+          <div class="space-y-1">
+            <span class="text-[11px] font-semibold text-[#aaaaaa] uppercase px-1">Privacy</span>
+            <div class="liquid-card rounded-2xl overflow-hidden divide-y divide-white/5">
+              <div class="p-3 flex items-center justify-between hover:bg-white/5 cursor-pointer" onclick="cyclePrivacyOption('privPhone', this)">
+                <span class="text-white">Who can see my phone number?</span>
+                <span id="privPhone" class="text-[#8774e1] font-semibold">Everybody</span>
+              </div>
+              <div class="p-3 flex items-center justify-between hover:bg-white/5 cursor-pointer" onclick="cyclePrivacyOption('privLastSeen', this)">
+                <span class="text-white">Who can see your Last Seen time?</span>
+                <span id="privLastSeen" class="text-[#8774e1] font-semibold">Nobody</span>
+              </div>
+              <div class="p-3 flex items-center justify-between hover:bg-white/5 cursor-pointer" onclick="cyclePrivacyOption('privPhotos', this)">
+                <span class="text-white">Who can see my profile photos?</span>
+                <span id="privPhotos" class="text-[#8774e1] font-semibold">Everybody</span>
+              </div>
+              <div class="p-3 flex items-center justify-between hover:bg-white/5 cursor-pointer" onclick="cyclePrivacyOption('privBio', this)">
+                <span class="text-white">Bio</span>
+                <span id="privBio" class="text-[#8774e1] font-semibold">Everybody</span>
+              </div>
+              <div class="p-3 flex items-center justify-between hover:bg-white/5 cursor-pointer" onclick="cyclePrivacyOption('privBirthday', this)">
+                <span class="text-white">Date of Birth</span>
+                <span id="privBirthday" class="text-[#8774e1] font-semibold">My Contacts</span>
+              </div>
+              <div class="p-3 flex items-center justify-between hover:bg-white/5 cursor-pointer" onclick="cyclePrivacyOption('privForward', this)">
+                <span class="text-white">Who can add a link to my account when forwarding?</span>
+                <span id="privForward" class="text-[#8774e1] font-semibold">Everybody</span>
+              </div>
+              <div class="p-3 flex items-center justify-between hover:bg-white/5 cursor-pointer" onclick="cyclePrivacyOption('privCalls', this)">
+                <span class="text-white">Who can call me</span>
+                <span id="privCalls" class="text-[#8774e1] font-semibold">Everybody</span>
+              </div>
+              <div class="p-3 flex items-center justify-between hover:bg-white/5 cursor-pointer" onclick="cyclePrivacyOption('privVoices', this)">
+                <span class="text-white">Who can send me voice or video messages?</span>
+                <span id="privVoices" class="text-[#8774e1] font-semibold">Everybody</span>
+              </div>
+              <div class="p-3 flex items-center justify-between hover:bg-white/5 cursor-pointer" onclick="cyclePrivacyOption('privGroups', this)">
+                <span class="text-white">Who can add me to groups and channels?</span>
+                <span id="privGroups" class="text-[#8774e1] font-semibold">Everybody</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sensitive Content & Window title bar (Image 4 exact) -->
+          <div class="liquid-card rounded-2xl p-4 space-y-3">
+            <label class="flex items-start gap-3 cursor-pointer">
+              <input type="checkbox" id="privDisableFiltering" onchange="showToast('Sensitive content filtering updated')" class="accent-[#8774e1] w-4 h-4 rounded mt-0.5">
+              <div>
+                <span class="text-white font-semibold block">Disable filtering</span>
+                <span class="text-[11px] text-[#aaaaaa]">Do not hide media that contains content suitable only for adults.</span>
+              </div>
+            </label>
+          </div>
+
+          <div class="liquid-card rounded-2xl p-4 space-y-2">
+            <label class="flex items-center gap-3 cursor-pointer">
+              <input type="checkbox" id="privShowChatName" checked onchange="showToast('Window title updated')" class="accent-[#8774e1] w-4 h-4 rounded">
+              <span class="text-white font-semibold">Show chat name in window title bar</span>
+            </label>
+          </div>
+
+          <!-- Delete My Account (Image 4 exact) -->
+          <div class="liquid-card rounded-2xl p-4 flex items-center justify-between">
+            <div>
+              <span class="text-[11px] text-[#aaaaaa] block">Delete my account</span>
+              <span class="text-white font-semibold">If away for</span>
+            </div>
+            <select id="privDeletePeriod" onchange="showToast('Account auto-deletion period updated to: ' + this.value)" class="bg-[#242f3d] text-white text-xs px-2.5 py-1.5 rounded-lg border border-white/10 focus:outline-none">
+              <option value="1 month">1 month</option>
+              <option value="3 months">3 months</option>
+              <option value="6 months">6 months</option>
+              <option value="12 months">12 months</option>
+              <option value="24 month" selected>24 month</option>
+            </select>
+          </div>
         </div>
       </div>
 
-      <!-- Settings Body (Image 2 exact cards) -->
-      <div class="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-4">
-        
-        <!-- Center Profile Avatar & Name -->
-        <div class="text-center py-2">
-          <div id="settingsAvatarContainer" class="w-20 h-20 rounded-full mx-auto flex items-center justify-center font-bold text-white text-2xl bg-gradient-to-tr from-[#8774e1] to-[#6b52d7] shadow-xl relative mb-2 overflow-hidden cursor-pointer group" onclick="document.getElementById('profilePhotoFileInput').click()" title="Profil rasmini o'zgartirish">
-            <span id="settingsAvatarLetter">T</span>
-            <div class="absolute bottom-0 right-0 w-6 h-6 rounded-full bg-[#8774e1] border-2 border-[#1e1e1e] flex items-center justify-center text-white text-[10px] group-hover:scale-110 transition-transform">
-              <i data-lucide="camera" class="w-3.5 h-3.5"></i>
-            </div>
+      <!-- ========================================== -->
+      <!-- SUBVIEW 4: NOTIFICATIONS (Img 6 & 7)        -->
+      <!-- ========================================== -->
+      <div id="subViewNotifications" class="hidden flex-1 flex flex-col overflow-hidden">
+        <div class="h-14 px-3 flex items-center justify-between border-b border-white/5 shrink-0">
+          <div class="flex items-center gap-2">
+            <button onclick="backToSettingsMain()" title="Back" class="w-10 h-10 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
+              <i data-lucide="arrow-left" class="w-5 h-5"></i>
+            </button>
+            <h3 class="text-sm font-bold text-[#f5f5f5]">Notifications</h3>
           </div>
-          <input type="file" id="profilePhotoFileInput" accept="image/*" class="hidden" onchange="handleProfilePhotoUpload(event)">
-          <h4 id="settingsDisplayName" class="text-base font-bold text-[#f5f5f5]">To'rabek Abduvoitov</h4>
-          <p id="settingsBioDisplay" class="text-xs text-[#aaaaaa] mt-0.5">online</p>
         </div>
 
-        <!-- Contact Cards Section (Image 2 style) -->
-        <div class="liquid-card rounded-2xl overflow-hidden divide-y divide-white/5">
-          <!-- Phone Card -->
-          <div onclick="copyToClipboard(document.getElementById('settingsPhoneDisplay').innerText, 'Telefon raqami nusxalandi!')" class="p-3.5 flex items-center gap-3.5 cursor-pointer hover:bg-white/5 transition-colors group" title="Nusxalash uchun bosing">
-            <div class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
-              <i data-lucide="phone" class="w-4 h-4"></i>
+        <div class="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-4 text-xs">
+          <!-- Web Notifications & Sound Volume (Image 6 exact) -->
+          <div class="liquid-card rounded-2xl p-4 space-y-3">
+            <span class="font-semibold text-[#aaaaaa] block mb-1">Web Notifications</span>
+            <label class="flex items-center justify-between cursor-pointer py-1">
+              <span class="text-white font-semibold">Web Notifications</span>
+              <input type="checkbox" id="notifWeb" checked onchange="showToast('Web notifications updated')" class="accent-[#8774e1] w-4 h-4 rounded">
+            </label>
+            <label class="flex items-center justify-between cursor-pointer py-1 opacity-60">
+              <div>
+                <span class="text-white block font-semibold">Offline Notifications</span>
+                <span class="text-[10px] text-[#aaaaaa]">Not supported in browser</span>
+              </div>
+              <input type="checkbox" disabled class="w-4 h-4 rounded">
+            </label>
+            <div class="pt-2 border-t border-white/5 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-white">Sound volume</span>
+                <span id="notifVolumeDisplay" class="font-bold text-[#8774e1] font-mono">5</span>
+              </div>
+              <input type="range" min="0" max="10" value="5" oninput="document.getElementById('notifVolumeDisplay').innerText=this.value; localStorage.setItem('kiberiz_sound_vol', this.value)" class="w-full accent-[#8774e1]">
             </div>
-            <div class="flex-1 min-w-0">
-              <p id="settingsPhoneDisplay" class="text-xs font-semibold text-[#f5f5f5] font-mono">+998 90 000 00 00</p>
-              <p class="text-[11px] text-[#aaaaaa]">Phone • Nusxalash</p>
-            </div>
-            <i data-lucide="copy" class="w-3.5 h-3.5 text-[#aaaaaa] opacity-0 group-hover:opacity-100 transition-opacity"></i>
           </div>
 
-          <!-- Username Card -->
-          <div onclick="copyToClipboard(document.getElementById('settingsUsernameDisplay').innerText, 'Foydalanuvchi nomi nusxalandi!')" class="p-3.5 flex items-center gap-3.5 cursor-pointer hover:bg-white/5 transition-colors group" title="Nusxalash uchun bosing">
-            <div class="w-9 h-9 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center shrink-0">
-              <i data-lucide="at-sign" class="w-4 h-4"></i>
+          <!-- Private Chats (Image 6 exact) -->
+          <div class="liquid-card rounded-2xl p-4 space-y-2.5">
+            <span class="font-semibold text-[#aaaaaa] block mb-1">Private Chats</span>
+            <label class="flex items-center justify-between cursor-pointer py-1">
+              <span class="text-white">Notifications for private chats</span>
+              <input type="checkbox" id="notifPrivate" checked onchange="showToast('Private chat notifications updated')" class="accent-[#8774e1] w-4 h-4 rounded">
+            </label>
+            <label class="flex items-center justify-between cursor-pointer py-1">
+              <span class="text-white">Message Preview</span>
+              <input type="checkbox" id="notifPrivatePreview" checked onchange="showToast('Message preview updated')" class="accent-[#8774e1] w-4 h-4 rounded">
+            </label>
+          </div>
+
+          <!-- Groups (Image 6 exact) -->
+          <div class="liquid-card rounded-2xl p-4 space-y-2.5">
+            <span class="font-semibold text-[#aaaaaa] block mb-1">Groups</span>
+            <label class="flex items-center justify-between cursor-pointer py-1">
+              <span class="text-white">Notifications for groups</span>
+              <input type="checkbox" id="notifGroups" checked onchange="showToast('Group notifications updated')" class="accent-[#8774e1] w-4 h-4 rounded">
+            </label>
+            <label class="flex items-center justify-between cursor-pointer py-1">
+              <span class="text-white">Message Preview</span>
+              <input type="checkbox" id="notifGroupsPreview" checked onchange="showToast('Message preview updated')" class="accent-[#8774e1] w-4 h-4 rounded">
+            </label>
+          </div>
+
+          <!-- Channels (Image 7 exact) -->
+          <div class="liquid-card rounded-2xl p-4 space-y-2.5">
+            <span class="font-semibold text-[#aaaaaa] block mb-1">Channels</span>
+            <label class="flex items-center justify-between cursor-pointer py-1">
+              <span class="text-white">Notifications for channels</span>
+              <input type="checkbox" id="notifChannels" checked onchange="showToast('Channel notifications updated')" class="accent-[#8774e1] w-4 h-4 rounded">
+            </label>
+            <label class="flex items-center justify-between cursor-pointer py-1">
+              <span class="text-white">Message Preview</span>
+              <input type="checkbox" id="notifChannelsPreview" checked onchange="showToast('Message preview updated')" class="accent-[#8774e1] w-4 h-4 rounded">
+            </label>
+          </div>
+
+          <!-- Other (Image 7 exact) -->
+          <div class="liquid-card rounded-2xl p-4 space-y-2.5">
+            <span class="font-semibold text-[#aaaaaa] block mb-1">Other</span>
+            <label class="flex items-center justify-between cursor-pointer py-1">
+              <span class="text-white">Contact joined Telegram</span>
+              <input type="checkbox" id="notifContactJoined" onchange="showToast('Contact joined alerts updated')" class="accent-[#8774e1] w-4 h-4 rounded">
+            </label>
+            <label class="flex items-center justify-between cursor-pointer py-1">
+              <span class="text-white">Pinned Messages</span>
+              <input type="checkbox" id="notifPinnedMessages" checked onchange="showToast('Pinned messages alerts updated')" class="accent-[#8774e1] w-4 h-4 rounded">
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========================================== -->
+      <!-- SUBVIEW 5: DATA & STORAGE (Img 8 & 9)       -->
+      <!-- ========================================== -->
+      <div id="subViewDataStorage" class="hidden flex-1 flex flex-col overflow-hidden">
+        <div class="h-14 px-3 flex items-center justify-between border-b border-white/5 shrink-0">
+          <div class="flex items-center gap-2">
+            <button onclick="backToSettingsMain()" title="Back" class="w-10 h-10 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
+              <i data-lucide="arrow-left" class="w-5 h-5"></i>
+            </button>
+            <h3 class="text-sm font-bold text-[#f5f5f5]">Data and Storage</h3>
+          </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-4 text-xs">
+          <!-- Auto-download photos (Image 8 exact) -->
+          <div class="liquid-card rounded-2xl p-4 space-y-2.5">
+            <span class="font-semibold text-[#aaaaaa] block mb-1">Auto-download photos</span>
+            <label class="flex items-center justify-between cursor-pointer py-0.5">
+              <span class="text-white">Contacts</span>
+              <input type="checkbox" checked onchange="showToast('Auto-download updated')" class="accent-[#8774e1] w-4 h-4 rounded">
+            </label>
+            <label class="flex items-center justify-between cursor-pointer py-0.5">
+              <span class="text-white">Other Private Chats</span>
+              <input type="checkbox" checked onchange="showToast('Auto-download updated')" class="accent-[#8774e1] w-4 h-4 rounded">
+            </label>
+            <label class="flex items-center justify-between cursor-pointer py-0.5">
+              <span class="text-white">Group Chats</span>
+              <input type="checkbox" checked onchange="showToast('Auto-download updated')" class="accent-[#8774e1] w-4 h-4 rounded">
+            </label>
+            <label class="flex items-center justify-between cursor-pointer py-0.5">
+              <span class="text-white">Channels</span>
+              <input type="checkbox" checked onchange="showToast('Auto-download updated')" class="accent-[#8774e1] w-4 h-4 rounded">
+            </label>
+          </div>
+
+          <!-- Auto-download videos and GIFs (Image 8 exact) -->
+          <div class="liquid-card rounded-2xl p-4 space-y-2.5">
+            <span class="font-semibold text-[#aaaaaa] block mb-1">Auto-download videos and GIFs</span>
+            <label class="flex items-center justify-between cursor-pointer py-0.5">
+              <span class="text-white">Contacts</span>
+              <input type="checkbox" checked onchange="showToast('Auto-download updated')" class="accent-[#8774e1] w-4 h-4 rounded">
+            </label>
+            <label class="flex items-center justify-between cursor-pointer py-0.5">
+              <span class="text-white">Other Private Chats</span>
+              <input type="checkbox" checked onchange="showToast('Auto-download updated')" class="accent-[#8774e1] w-4 h-4 rounded">
+            </label>
+            <label class="flex items-center justify-between cursor-pointer py-0.5">
+              <span class="text-white">Group Chats</span>
+              <input type="checkbox" checked onchange="showToast('Auto-download updated')" class="accent-[#8774e1] w-4 h-4 rounded">
+            </label>
+            <label class="flex items-center justify-between cursor-pointer py-0.5">
+              <span class="text-white">Channels</span>
+              <input type="checkbox" checked onchange="showToast('Auto-download updated')" class="accent-[#8774e1] w-4 h-4 rounded">
+            </label>
+          </div>
+
+          <!-- Auto-download files (Image 9 exact) -->
+          <div class="liquid-card rounded-2xl p-4 space-y-2.5">
+            <span class="font-semibold text-[#aaaaaa] block mb-1">Auto-download files</span>
+            <label class="flex items-center justify-between cursor-pointer py-0.5">
+              <span class="text-white">Contacts</span>
+              <input type="checkbox" onchange="showToast('Auto-download updated')" class="accent-[#8774e1] w-4 h-4 rounded">
+            </label>
+            <label class="flex items-center justify-between cursor-pointer py-0.5">
+              <span class="text-white">Other Private Chats</span>
+              <input type="checkbox" onchange="showToast('Auto-download updated')" class="accent-[#8774e1] w-4 h-4 rounded">
+            </label>
+            <label class="flex items-center justify-between cursor-pointer py-0.5">
+              <span class="text-white">Group Chats</span>
+              <input type="checkbox" onchange="showToast('Auto-download updated')" class="accent-[#8774e1] w-4 h-4 rounded">
+            </label>
+            <label class="flex items-center justify-between cursor-pointer py-0.5">
+              <span class="text-white">Channels</span>
+              <input type="checkbox" onchange="showToast('Auto-download updated')" class="accent-[#8774e1] w-4 h-4 rounded">
+            </label>
+
+            <!-- Maximum File Size Slider (Image 9 exact) -->
+            <div class="pt-3 border-t border-white/5 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-white font-semibold">Maximum file size</span>
+                <span id="dataStorageMaxFileDisplay" class="font-bold text-[#8774e1] font-mono">up to 10 MB</span>
+              </div>
+              <input type="range" min="1" max="100" value="10" oninput="document.getElementById('dataStorageMaxFileDisplay').innerText='up to '+this.value+' MB'; localStorage.setItem('kiberiz_max_file_mb', this.value)" class="w-full accent-[#8774e1]">
             </div>
-            <div class="flex-1 min-w-0">
-              <p id="settingsUsernameDisplay" class="text-xs font-semibold text-[#8774e1] font-mono">@Torabek_Abduvoitov</p>
-              <p class="text-[11px] text-[#aaaaaa]">Username • Nusxalash</p>
+          </div>
+
+          <!-- Clear Media Cache Button (Image 9 exact) -->
+          <div onclick="runClearCache()" class="liquid-card rounded-2xl p-4 flex items-center gap-3.5 cursor-pointer hover:bg-white/5 transition-colors group">
+            <div class="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
             </div>
-            <button onclick="event.stopPropagation(); openModal('modalQRCode')" title="QR Kodni ko'rish" class="text-[#aaaaaa] hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition-colors">
-              <i data-lucide="qr-code" class="w-4 h-4"></i>
+            <div class="flex-1">
+              <span class="text-white font-semibold block">Clear Media Cache</span>
+              <span class="text-[11px] text-[#aaaaaa]">Deletes locally cached media for this account</span>
+            </div>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-[#aaaaaa]"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========================================== -->
+      <!-- SUBVIEW 6: CHAT FOLDERS (Matches Image 10)  -->
+      <!-- ========================================== -->
+      <div id="subViewChatFolders" class="hidden flex-1 flex flex-col overflow-hidden">
+        <div class="h-14 px-3 flex items-center justify-between border-b border-white/5 shrink-0">
+          <div class="flex items-center gap-2">
+            <button onclick="backToSettingsMain()" title="Back" class="w-10 h-10 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
+              <i data-lucide="arrow-left" class="w-5 h-5"></i>
+            </button>
+            <h3 class="text-sm font-bold text-[#f5f5f5]">Chat Folders</h3>
+          </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-4 text-xs text-center">
+          <!-- Folder Icon & Description (Image 10 exact) -->
+          <div class="py-2">
+            <div class="w-20 h-20 mx-auto rounded-3xl bg-amber-500/20 text-amber-400 flex items-center justify-center mb-3 shadow-xl">
+              <i data-lucide="folder-archive" class="w-10 h-10"></i>
+            </div>
+            <p class="text-white font-medium text-xs leading-relaxed max-w-[280px] mx-auto">Create folders for different groups of chats and quickly switch between them.</p>
+            <button onclick="createNewFolderPrompt()" class="mt-4 px-6 py-2.5 rounded-full bg-[#8774e1] hover:bg-[#7c69ef] text-white font-bold text-xs transition-all shadow-md active:scale-95 flex items-center gap-2 mx-auto">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Create New Folder</span>
             </button>
           </div>
 
-          <!-- Kiber-Xavfsizlik Card -->
-          <div onclick="openModal('modalAudit')" class="p-3.5 flex items-center gap-3.5 cursor-pointer hover:bg-white/5 transition-colors">
-            <div class="w-9 h-9 rounded-xl bg-cyan-500/20 text-cyan-300 flex items-center justify-center shrink-0">
-              <i data-lucide="shield-check" class="w-4 h-4"></i>
+          <!-- Existing Folders List -->
+          <div class="text-left space-y-1">
+            <span class="text-[11px] font-semibold text-[#aaaaaa] uppercase px-1">Chat Folders</span>
+            <div id="foldersDynamicList" class="liquid-card rounded-2xl overflow-hidden divide-y divide-white/5">
+              <!-- Dynamically populated -->
             </div>
-            <div class="flex-1 min-w-0">
-              <p class="text-xs font-semibold text-[#00ffcc]">85% A'lo — Himoyalangan</p>
-              <p class="text-[11px] text-[#aaaaaa]">Kiber-Gigiyena Reytingi (7 ta sessiya)</p>
-            </div>
-            <i data-lucide="chevron-right" class="w-4 h-4 text-[#aaaaaa]"></i>
+          </div>
+
+          <!-- Show Folder Tags (Image 10 exact) -->
+          <div class="liquid-card rounded-2xl p-4 text-left">
+            <label class="flex items-start gap-3 cursor-pointer">
+              <input type="checkbox" id="foldersShowTags" checked onchange="showToast('Folder tags display updated')" class="accent-[#8774e1] w-4 h-4 rounded mt-0.5">
+              <div>
+                <span class="text-white font-semibold block">Show Folder Tags</span>
+                <span class="text-[11px] text-[#aaaaaa]">Display folder names for each chat in the chat list.</span>
+              </div>
+            </label>
+          </div>
+
+          <!-- Tabs View (Image 10 exact) -->
+          <div class="liquid-card rounded-2xl p-4 text-left space-y-2.5">
+            <span class="text-[11px] font-semibold text-[#aaaaaa] uppercase block mb-1">Tabs View</span>
+            <label class="flex items-center gap-3 cursor-pointer">
+              <input type="radio" name="folderTabsPosition" value="left" onchange="showToast('Tabs on the left selected')" class="accent-[#8774e1] w-4 h-4">
+              <span class="text-white">Tabs on the left</span>
+            </label>
+            <label class="flex items-center gap-3 cursor-pointer">
+              <input type="radio" name="folderTabsPosition" value="top" checked onchange="showToast('Tabs at the top selected')" class="accent-[#8774e1] w-4 h-4">
+              <span class="text-white font-semibold">Tabs at the top</span>
+            </label>
           </div>
         </div>
-
-        <!-- Settings Options (Image 2 exact menu list) -->
-        <div id="settingsOptionsList" class="liquid-card rounded-2xl overflow-hidden divide-y divide-white/5 text-xs">
-          <!-- Account -->
-          <div onclick="openModal('modalAccount')" data-settings-item="account hisob username bio telefon" class="p-3.5 flex items-center gap-3.5 hover:bg-white/5 cursor-pointer transition-colors">
-            <div class="w-8 h-8 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center shrink-0">
-              <i data-lucide="user" class="w-4 h-4"></i>
-            </div>
-            <div class="flex-1">
-              <p class="font-semibold text-[#f5f5f5]">Account</p>
-              <p class="text-[11px] text-[#aaaaaa]">Username, Bio, Profil ma'lumotlari</p>
-            </div>
-            <i data-lucide="chevron-right" class="w-4 h-4 text-[#aaaaaa]"></i>
-          </div>
-
-          <!-- General Settings -->
-          <div onclick="openModal('modalGeneralSettings')" data-settings-item="general umumiy mavzu wallpaper fon shrift" class="p-3.5 flex items-center gap-3.5 hover:bg-white/5 cursor-pointer transition-colors">
-            <div class="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
-              <i data-lucide="sliders" class="w-4 h-4"></i>
-            </div>
-            <div class="flex-1">
-              <p class="font-semibold text-[#f5f5f5]">General Settings</p>
-              <p class="text-[11px] text-[#aaaaaa]">Mavzu, Fon shaffofligi, Shrift</p>
-            </div>
-            <i data-lucide="chevron-right" class="w-4 h-4 text-[#aaaaaa]"></i>
-          </div>
-
-          <!-- Notifications -->
-          <div onclick="openModal('modalNotifications')" data-settings-item="notifications bildirishnoma ovoz signal badge" class="p-3.5 flex items-center gap-3.5 hover:bg-white/5 cursor-pointer transition-colors">
-            <div class="w-8 h-8 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center shrink-0">
-              <i data-lucide="bell" class="w-4 h-4"></i>
-            </div>
-            <div class="flex-1">
-              <p class="font-semibold text-[#f5f5f5]">Notifications</p>
-              <p class="text-[11px] text-[#aaaaaa]">Ovozlar, Kiber-ogohlantirish, Badge</p>
-            </div>
-            <i data-lucide="chevron-right" class="w-4 h-4 text-[#aaaaaa]"></i>
-          </div>
-
-          <!-- Privacy and Security -->
-          <div onclick="openModal('modalAudit')" data-settings-item="privacy xavfsizlik 2fa sessiya qurilma audit" class="p-3.5 flex items-center gap-3.5 hover:bg-white/5 cursor-pointer transition-colors">
-            <div class="w-8 h-8 rounded-xl bg-slate-500/20 text-slate-300 flex items-center justify-center shrink-0">
-              <i data-lucide="lock" class="w-4 h-4"></i>
-            </div>
-            <div class="flex-1">
-              <p class="font-semibold text-[#f5f5f5]">Privacy and Security</p>
-              <p class="text-[11px] text-[#aaaaaa]">Last Seen, 2FA, 7 ta Faol Qurilma</p>
-            </div>
-            <i data-lucide="chevron-right" class="w-4 h-4 text-[#aaaaaa]"></i>
-          </div>
-
-          <!-- Data and Storage -->
-          <div onclick="openModal('modalDataStorage')" data-settings-item="data storage xotira kesh tozalash media" class="p-3.5 flex items-center gap-3.5 hover:bg-white/5 cursor-pointer transition-colors">
-            <div class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
-              <i data-lucide="hard-drive" class="w-4 h-4"></i>
-            </div>
-            <div class="flex-1">
-              <p class="font-semibold text-[#f5f5f5]">Data and Storage</p>
-              <p class="text-[11px] text-[#aaaaaa]">Media kesh, Xotira, Keshni tozalash</p>
-            </div>
-            <i data-lucide="chevron-right" class="w-4 h-4 text-[#aaaaaa]"></i>
-          </div>
-
-          <!-- Chat Folders -->
-          <div onclick="openModal('modalChatFolders')" data-settings-item="folders jildlar saralash guruh kanal bot" class="p-3.5 flex items-center gap-3.5 hover:bg-white/5 cursor-pointer transition-colors">
-            <div class="w-8 h-8 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center shrink-0">
-              <i data-lucide="folder" class="w-4 h-4"></i>
-            </div>
-            <div class="flex-1">
-              <p class="font-semibold text-[#f5f5f5]">Chat Folders</p>
-              <p class="text-[11px] text-[#aaaaaa]">Jildlar boshqaruvi va Chatlar soni</p>
-            </div>
-            <i data-lucide="chevron-right" class="w-4 h-4 text-[#aaaaaa]"></i>
-          </div>
-
-          <!-- Kiber-Qalqon & Gemini AI -->
-          <div onclick="openModal('modalShield')" data-settings-item="kiber qalqon gemini ai filtr xavf" class="p-3.5 flex items-center gap-3.5 hover:bg-white/5 cursor-pointer transition-colors">
-            <div class="w-8 h-8 rounded-xl bg-cyan-500/20 text-cyan-300 flex items-center justify-center shrink-0">
-              <i data-lucide="cpu" class="w-4 h-4"></i>
-            </div>
-            <div class="flex-1">
-              <p class="font-semibold text-[#00ffcc]">Kiber-Qalqon & Gemini AI</p>
-              <p class="text-[11px] text-[#aaaaaa]">4 ta API Key Balanslangan (gemini-3.5-flash-lite)</p>
-            </div>
-            <i data-lucide="chevron-right" class="w-4 h-4 text-[#aaaaaa]"></i>
-          </div>
-        </div>
-
-        <!-- Log Out Button -->
-        <div class="liquid-card rounded-2xl overflow-hidden text-xs">
-          <div onclick="handleLogout()" class="p-3.5 flex items-center gap-3.5 hover:bg-rose-500/10 text-rose-400 cursor-pointer transition-colors">
-            <div class="w-8 h-8 rounded-xl bg-rose-500/20 flex items-center justify-center shrink-0">
-              <i data-lucide="log-out" class="w-4 h-4"></i>
-            </div>
-            <div class="flex-1 font-semibold">
-              Log Out / Akkauntdan Chiqish
-            </div>
-          </div>
-        </div>
-
       </div>
+
+      <!-- ========================================== -->
+      <!-- SUBVIEW 7: ANIMATIONS (Matches Image 11)    -->
+      <!-- ========================================== -->
+      <div id="subViewAnimations" class="hidden flex-1 flex flex-col overflow-hidden">
+        <div class="h-14 px-3 flex items-center justify-between border-b border-white/5 shrink-0">
+          <div class="flex items-center gap-2">
+            <button onclick="backToSettingsMain()" title="Back" class="w-10 h-10 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
+              <i data-lucide="arrow-left" class="w-5 h-5"></i>
+            </button>
+            <h3 class="text-sm font-bold text-[#f5f5f5]">Animations and Performance</h3>
+          </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-4 text-xs">
+          <!-- Animation Level (Image 11 exact) -->
+          <div class="liquid-card rounded-2xl p-4 space-y-3">
+            <span class="font-semibold text-white block">Animation Level</span>
+            <input type="range" min="1" max="3" value="3" oninput="updateAnimationLevelLabel(this.value)" class="w-full accent-[#8774e1] cursor-pointer">
+            <div class="flex justify-between text-[11px] text-[#aaaaaa] font-medium">
+              <span>Power Saving</span>
+              <span>Nice and Fast</span>
+              <span id="animLevelLabel" class="text-white font-semibold">Lots of Stuff</span>
+            </div>
+            <p class="text-[11px] text-[#aaaaaa] pt-1">Choose the desired animations amount.</p>
+          </div>
+
+          <!-- Resource-Intensive Processes (Image 11 exact) -->
+          <div class="space-y-1">
+            <span class="text-[11px] font-semibold text-[#aaaaaa] uppercase px-1">Resource-Intensive Processes</span>
+            <div class="liquid-card rounded-2xl overflow-hidden divide-y divide-white/5">
+              <label class="p-3.5 flex items-center justify-between cursor-pointer hover:bg-white/5">
+                <span class="text-white font-semibold">Interface Animations</span>
+                <input type="checkbox" checked onchange="showToast('Interface animations updated')" class="accent-[#8774e1] w-4 h-4 rounded">
+              </label>
+              <label class="p-3.5 flex items-center justify-between cursor-pointer hover:bg-white/5">
+                <span class="text-white font-semibold">Stickers and Emoji</span>
+                <input type="checkbox" checked onchange="showToast('Stickers animations updated')" class="accent-[#8774e1] w-4 h-4 rounded">
+              </label>
+              <label class="p-3.5 flex items-center justify-between cursor-pointer hover:bg-white/5">
+                <span class="text-white font-semibold">Media Autoplay</span>
+                <input type="checkbox" checked onchange="showToast('Media autoplay updated')" class="accent-[#8774e1] w-4 h-4 rounded">
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========================================== -->
+      <!-- SUBVIEW 8: STICKERS (Matches Image 12)      -->
+      <!-- ========================================== -->
+      <div id="subViewStickers" class="hidden flex-1 flex flex-col overflow-hidden">
+        <div class="h-14 px-3 flex items-center justify-between border-b border-white/5 shrink-0">
+          <div class="flex items-center gap-2">
+            <button onclick="backToSettingsMain()" title="Back" class="w-10 h-10 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
+              <i data-lucide="arrow-left" class="w-5 h-5"></i>
+            </button>
+            <h3 class="text-sm font-bold text-[#f5f5f5]">Stickers</h3>
+          </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-4 text-xs">
+          <!-- Top Toggles (Image 12 exact) -->
+          <div class="liquid-card rounded-2xl overflow-hidden divide-y divide-white/5">
+            <label class="p-3.5 flex items-center justify-between cursor-pointer hover:bg-white/5">
+              <span class="text-white font-semibold">Sticker suggestions by emoji</span>
+              <input type="checkbox" checked onchange="showToast('Sticker suggestions updated')" class="accent-[#8774e1] w-4 h-4 rounded">
+            </label>
+            <div onclick="showToast('Custom Emoji sets: 0')" class="p-3.5 flex items-center justify-between cursor-pointer hover:bg-white/5">
+              <div class="flex items-center gap-3">
+                <i data-lucide="smile" class="w-4 h-4 text-pink-400"></i>
+                <span class="text-white font-semibold">Custom Emoji</span>
+              </div>
+              <span class="text-[#aaaaaa] font-mono">0</span>
+            </div>
+            <div onclick="showToast('Quick Reaction set: ❤️')" class="p-3.5 flex items-center justify-between cursor-pointer hover:bg-white/5">
+              <div class="flex items-center gap-3">
+                <span class="text-base">❤️</span>
+                <span class="text-white font-semibold">Quick Reaction</span>
+              </div>
+              <span class="text-[#8774e1] font-semibold">❤️</span>
+            </div>
+          </div>
+
+          <!-- Dynamic Pack Order (Image 12 exact) -->
+          <div class="liquid-card rounded-2xl p-4 space-y-1">
+            <label class="flex items-start gap-3 cursor-pointer">
+              <input type="checkbox" checked onchange="showToast('Pack order updated')" class="accent-[#8774e1] w-4 h-4 rounded mt-0.5">
+              <div>
+                <span class="text-white font-semibold block">Dynamic Pack Order</span>
+                <span class="text-[11px] text-[#aaaaaa]">Recently used sticker sets will be displayed above the older ones.</span>
+              </div>
+            </label>
+          </div>
+
+          <!-- My Sticker Sets (Image 12 exact) -->
+          <div class="space-y-1">
+            <span class="text-[11px] font-semibold text-[#aaaaaa] uppercase px-1">My sticker sets</span>
+            <div class="liquid-card rounded-2xl overflow-hidden divide-y divide-white/5">
+              <div class="p-3 flex items-center gap-3.5 hover:bg-white/5 cursor-pointer">
+                <div class="w-9 h-9 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center font-bold text-sm">🇺🇿</div>
+                <div class="flex-1">
+                  <p class="font-semibold text-white">TASHKENT SLASTI by @motionstickerss</p>
+                  <p class="text-[11px] text-[#aaaaaa]">50 stickers</p>
+                </div>
+              </div>
+
+              <div class="p-3 flex items-center gap-3.5 hover:bg-white/5 cursor-pointer">
+                <div class="w-9 h-9 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center font-bold text-sm">🌸</div>
+                <div class="flex-1">
+                  <p class="font-semibold text-white">@ozbegoyimkanali @Gulruh_Ibragimova</p>
+                  <p class="text-[11px] text-[#aaaaaa]">9 stickers</p>
+                </div>
+              </div>
+
+              <div class="p-3 flex items-center gap-3.5 hover:bg-white/5 cursor-pointer">
+                <div class="w-9 h-9 rounded-xl bg-red-500/20 text-red-400 flex items-center justify-center font-bold text-sm">🍒</div>
+                <div class="flex-1">
+                  <p class="font-semibold text-white">Hot Cherry</p>
+                  <p class="text-[11px] text-[#aaaaaa]">34 stickers</p>
+                </div>
+              </div>
+            </div>
+            <p class="text-[11px] text-[#aaaaaa] px-1 pt-1">Artists are welcome to add their own sticker sets using our @stickers bot.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========================================== -->
+      <!-- SUBVIEW 9: SHORTCUTS (Img 13-17 exact)      -->
+      <!-- ========================================== -->
+      <div id="subViewShortcuts" class="hidden flex-1 flex flex-col overflow-hidden">
+        <div class="h-14 px-3 flex items-center justify-between border-b border-white/5 shrink-0">
+          <div class="flex items-center gap-2">
+            <button onclick="backToSettingsMain()" title="Back" class="w-10 h-10 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
+              <i data-lucide="arrow-left" class="w-5 h-5"></i>
+            </button>
+            <h3 class="text-sm font-bold text-[#f5f5f5]">Keyboard Shortcuts</h3>
+          </div>
+        </div>
+
+        <div class="p-3 border-b border-white/5">
+          <div class="relative">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-[#aaaaaa] absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="shortcutsSearchInput" oninput="filterShortcuts(this.value)" placeholder="Search shortcuts..." class="w-full h-8 pl-8 pr-3 liquid-input rounded-xl text-xs text-white placeholder-[#aaaaaa] focus:outline-none">
+          </div>
+        </div>
+
+        <div id="shortcutsContainer" class="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-4 text-xs">
+          <!-- Sending Messages (Image 13 exact) -->
+          <div class="space-y-1" data-shortcut-group="sending">
+            <span class="text-[11px] font-semibold text-[#aaaaaa] uppercase px-1">Sending Messages</span>
+            <div class="liquid-card rounded-2xl p-4 space-y-2">
+              <label class="flex items-center gap-3 cursor-pointer">
+                <input type="radio" name="shortcutSendMode" value="enter" checked class="accent-[#8774e1] w-4 h-4">
+                <span class="text-white font-semibold">Send with Enter</span>
+              </label>
+              <label class="flex items-center gap-3 cursor-pointer">
+                <input type="radio" name="shortcutSendMode" value="ctrl_enter" class="accent-[#8774e1] w-4 h-4">
+                <span class="text-white">Send with Ctrl+Enter</span>
+              </label>
+              <div class="pt-2 border-t border-white/5 space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-[#aaaaaa]">Send message</span>
+                  <kbd class="px-2 py-0.5 rounded bg-white/10 font-mono text-[10px] text-white">Enter</kbd>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="text-[#aaaaaa]">New line</span>
+                  <div class="flex gap-1">
+                    <kbd class="px-2 py-0.5 rounded bg-white/10 font-mono text-[10px] text-white">Shift</kbd>
+                    <kbd class="px-2 py-0.5 rounded bg-white/10 font-mono text-[10px] text-white">Enter</kbd>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- General Hotkeys (Image 13 exact) -->
+          <div class="space-y-1" data-shortcut-group="general">
+            <span class="text-[11px] font-semibold text-[#aaaaaa] uppercase px-1">General</span>
+            <div class="liquid-card rounded-2xl overflow-hidden divide-y divide-white/5">
+              <div class="p-3 flex items-center justify-between">
+                <span class="text-white">Search chats and messages</span>
+                <div class="flex gap-1">
+                  <kbd class="px-1.5 py-0.5 rounded bg-white/10 font-mono text-[10px]">Ctrl</kbd>
+                  <kbd class="px-1.5 py-0.5 rounded bg-white/10 font-mono text-[10px]">Shift</kbd>
+                  <kbd class="px-1.5 py-0.5 rounded bg-white/10 font-mono text-[10px]">F</kbd>
+                </div>
+              </div>
+
+              <div class="p-3 flex items-center justify-between">
+                <div>
+                  <span class="text-white block">Quick chat switcher</span>
+                  <span class="text-[10px] text-[#aaaaaa]">without selected text</span>
+                </div>
+                <div class="flex gap-1">
+                  <kbd class="px-1.5 py-0.5 rounded bg-white/10 font-mono text-[10px]">Ctrl</kbd>
+                  <kbd class="px-1.5 py-0.5 rounded bg-white/10 font-mono text-[10px]">K</kbd>
+                </div>
+              </div>
+
+              <div class="p-3 flex items-center justify-between">
+                <span class="text-white">Saved Messages</span>
+                <div class="flex gap-1">
+                  <kbd class="px-1.5 py-0.5 rounded bg-white/10 font-mono text-[10px]">Ctrl</kbd>
+                  <kbd class="px-1.5 py-0.5 rounded bg-white/10 font-mono text-[10px]">Shift</kbd>
+                  <kbd class="px-1.5 py-0.5 rounded bg-white/10 font-mono text-[10px]">S</kbd>
+                </div>
+              </div>
+
+              <div class="p-3 flex items-center justify-between">
+                <span class="text-white">Lock by Passcode</span>
+                <div class="flex gap-1">
+                  <kbd class="px-1.5 py-0.5 rounded bg-white/10 font-mono text-[10px]">Ctrl</kbd>
+                  <kbd class="px-1.5 py-0.5 rounded bg-white/10 font-mono text-[10px]">Shift</kbd>
+                  <kbd class="px-1.5 py-0.5 rounded bg-white/10 font-mono text-[10px]">L</kbd>
+                </div>
+              </div>
+
+              <div class="p-3 flex items-center justify-between">
+                <span class="text-white">Close or go back</span>
+                <kbd class="px-1.5 py-0.5 rounded bg-white/10 font-mono text-[10px]">Esc</kbd>
+              </div>
+            </div>
+          </div>
+
+          <!-- Chat List (Image 14 exact) -->
+          <div class="space-y-1" data-shortcut-group="chatlist">
+            <span class="text-[11px] font-semibold text-[#aaaaaa] uppercase px-1">Chat List</span>
+            <div class="liquid-card rounded-2xl overflow-hidden divide-y divide-white/5">
+              <div class="p-3 flex items-center justify-between">
+                <span class="text-white">Previous chat</span>
+                <div class="flex gap-1"><kbd class="px-1.5 py-0.5 rounded bg-white/10 font-mono text-[10px]">Alt</kbd><kbd class="px-1.5 py-0.5 rounded bg-white/10 font-mono text-[10px]">↑</kbd></div>
+              </div>
+              <div class="p-3 flex items-center justify-between">
+                <span class="text-white">Next chat</span>
+                <div class="flex gap-1"><kbd class="px-1.5 py-0.5 rounded bg-white/10 font-mono text-[10px]">Alt</kbd><kbd class="px-1.5 py-0.5 rounded bg-white/10 font-mono text-[10px]">↓</kbd></div>
+              </div>
+              <div class="p-3 flex items-center justify-between">
+                <span class="text-white">Open folder by number</span>
+                <div class="flex gap-1"><kbd class="px-1.5 py-0.5 rounded bg-white/10 font-mono text-[10px]">Ctrl</kbd><kbd class="px-1.5 py-0.5 rounded bg-white/10 font-mono text-[10px]">Shift</kbd><kbd class="px-1.5 py-0.5 rounded bg-white/10 font-mono text-[10px]">1-9</kbd></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Text Formatting (Image 15 exact) -->
+          <div class="space-y-1" data-shortcut-group="formatting">
+            <span class="text-[11px] font-semibold text-[#aaaaaa] uppercase px-1">Text Formatting</span>
+            <div class="liquid-card rounded-2xl overflow-hidden divide-y divide-white/5">
+              <div class="p-3 flex items-center justify-between"><span class="text-white font-bold">Bold</span><kbd class="px-1.5 py-0.5 rounded bg-white/10 font-mono text-[10px]">Ctrl+B</kbd></div>
+              <div class="p-3 flex items-center justify-between"><span class="text-white italic">Italic</span><kbd class="px-1.5 py-0.5 rounded bg-white/10 font-mono text-[10px]">Ctrl+I</kbd></div>
+              <div class="p-3 flex items-center justify-between"><span class="text-white underline">Underline</span><kbd class="px-1.5 py-0.5 rounded bg-white/10 font-mono text-[10px]">Ctrl+U</kbd></div>
+              <div class="p-3 flex items-center justify-between"><span class="text-white font-mono">Monospace</span><kbd class="px-1.5 py-0.5 rounded bg-white/10 font-mono text-[10px]">Ctrl+Shift+M</kbd></div>
+              <div class="p-3 flex items-center justify-between"><span class="text-white">Spoiler</span><kbd class="px-1.5 py-0.5 rounded bg-white/10 font-mono text-[10px]">Ctrl+Shift+P</kbd></div>
+              <div class="p-3 flex items-center justify-between"><span class="text-white">Add Link</span><kbd class="px-1.5 py-0.5 rounded bg-white/10 font-mono text-[10px]">Ctrl+K</kbd></div>
+              <div class="p-3 flex items-center justify-between"><span class="text-white">Quote</span><kbd class="px-1.5 py-0.5 rounded bg-white/10 font-mono text-[10px]">Ctrl+Shift+B</kbd></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========================================== -->
+      <!-- SUBVIEW 10: ACTIVE SESSIONS (Img 18 exact)  -->
+      <!-- ========================================== -->
+      <div id="subViewSessions" class="hidden flex-1 flex flex-col overflow-hidden">
+        <div class="h-14 px-3 flex items-center justify-between border-b border-white/5 shrink-0">
+          <div class="flex items-center gap-2">
+            <button onclick="backToSettingsMain()" title="Back" class="w-10 h-10 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
+              <i data-lucide="arrow-left" class="w-5 h-5"></i>
+            </button>
+            <h3 class="text-sm font-bold text-[#f5f5f5]">Active Sessions</h3>
+          </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-4 text-xs">
+          <!-- THIS DEVICE (Image 18 exact) -->
+          <div class="space-y-1">
+            <span class="text-[11px] font-semibold text-[#aaaaaa] uppercase px-1">THIS DEVICE</span>
+            <div class="liquid-card rounded-2xl p-4 space-y-3">
+              <div class="flex items-center gap-3.5">
+                <div class="w-10 h-10 rounded-xl bg-purple-500/20 text-[#8774e1] flex items-center justify-center shrink-0">
+                  <i data-lucide="globe" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h5 class="font-bold text-white text-xs">Chrome 154</h5>
+                  <p class="text-[11px] text-[#aaaaaa]">Telegram Web 13.0.2 A, Linux</p>
+                  <p class="text-[10px] text-[#8774e1]">Tashkent, Uzbekistan</p>
+                </div>
+              </div>
+
+              <button onclick="terminateOtherSessionsPrompt()" class="w-full py-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 font-bold text-xs transition-colors flex items-center justify-center gap-2 border border-rose-500/20">
+                <i data-lucide="minus-circle" class="w-4 h-4"></i>
+                <span>Terminate All Other Sessions</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Active Sessions (Image 18 exact) -->
+          <div class="space-y-1">
+            <span class="text-[11px] font-semibold text-[#aaaaaa] uppercase px-1">Active sessions</span>
+            <div id="activeSessionsList" class="liquid-card rounded-2xl overflow-hidden divide-y divide-white/5">
+              <div class="p-3.5 flex items-center gap-3.5">
+                <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+                  <i data-lucide="smartphone" class="w-5 h-5"></i>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center justify-between mb-0.5">
+                    <h5 class="font-bold text-white text-xs">Samsung Galaxy A55 5G</h5>
+                    <span class="text-[10px] text-[#aaaaaa] font-mono">02:21</span>
+                  </div>
+                  <p class="text-[11px] text-[#aaaaaa] truncate">plus messenger 13.2.2.1, Android 17 (37)</p>
+                  <p class="text-[10px] text-[#aaaaaa]">Tashkent, Uzbekistan</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Automatically terminate old sessions (Image 18 exact) -->
+          <div class="space-y-1">
+            <span class="text-[11px] font-semibold text-[#aaaaaa] uppercase px-1">Automatically terminate old sessions</span>
+            <div class="liquid-card rounded-2xl p-4 space-y-2.5">
+              <span class="text-[11px] text-[#aaaaaa] block mb-1">If inactive for</span>
+              <label class="flex items-center gap-3 cursor-pointer">
+                <input type="radio" name="autoTermPeriod" value="1w" onchange="showToast('Auto-terminate period set to 1 week')" class="accent-[#8774e1] w-4 h-4">
+                <span class="text-white">1 week</span>
+              </label>
+              <label class="flex items-center gap-3 cursor-pointer">
+                <input type="radio" name="autoTermPeriod" value="1m" onchange="showToast('Auto-terminate period set to 1 month')" class="accent-[#8774e1] w-4 h-4">
+                <span class="text-white">1 month</span>
+              </label>
+              <label class="flex items-center gap-3 cursor-pointer">
+                <input type="radio" name="autoTermPeriod" value="3m" onchange="showToast('Auto-terminate period set to 3 months')" class="accent-[#8774e1] w-4 h-4">
+                <span class="text-white">3 months</span>
+              </label>
+              <label class="flex items-center gap-3 cursor-pointer">
+                <input type="radio" name="autoTermPeriod" value="6m" checked onchange="showToast('Auto-terminate period set to 6 months')" class="accent-[#8774e1] w-4 h-4">
+                <span class="text-white font-semibold">6 months</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========================================== -->
+      <!-- SUBVIEW 11: LANGUAGE (Matches Image 19)     -->
+      <!-- ========================================== -->
+      <div id="subViewLanguage" class="hidden flex-1 flex flex-col overflow-hidden">
+        <div class="h-14 px-3 flex items-center justify-between border-b border-white/5 shrink-0">
+          <div class="flex items-center gap-2">
+            <button onclick="backToSettingsMain()" title="Back" class="w-10 h-10 rounded-full flex items-center justify-center text-[#aaaaaa] hover:text-white hover:bg-white/10 transition-all active:scale-95">
+              <i data-lucide="arrow-left" class="w-5 h-5"></i>
+            </button>
+            <h3 class="text-sm font-bold text-[#f5f5f5]">Language</h3>
+          </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-4 text-xs">
+          <!-- Translate Messages Checkbox -->
+          <div class="liquid-card rounded-2xl p-4">
+            <label class="flex items-start gap-3 cursor-pointer">
+              <input type="checkbox" id="langTranslateToggle" checked onchange="showToast('Translation button in message menu updated')" class="accent-[#8774e1] w-4 h-4 rounded mt-0.5">
+              <div>
+                <span class="text-white font-semibold block">Translate Messages</span>
+                <span class="text-[11px] text-[#aaaaaa]">Show Translate button in the context menu of messages.</span>
+              </div>
+            </label>
+          </div>
+
+          <!-- Language Options List -->
+          <div class="space-y-1">
+            <span class="text-[11px] font-semibold text-[#aaaaaa] uppercase px-1">Available Languages</span>
+            <div class="liquid-card rounded-2xl overflow-hidden divide-y divide-white/5">
+              <label class="p-3.5 flex items-center justify-between cursor-pointer hover:bg-white/5">
+                <div>
+                  <span class="text-white font-semibold block">English</span>
+                  <span class="text-[10px] text-[#aaaaaa]">English</span>
+                </div>
+                <input type="radio" name="langChoice" value="en" checked onchange="changeLanguage('English')" class="accent-[#8774e1] w-4 h-4">
+              </label>
+
+              <label class="p-3.5 flex items-center justify-between cursor-pointer hover:bg-white/5">
+                <div>
+                  <span class="text-white font-semibold block">O'zbekcha</span>
+                  <span class="text-[10px] text-[#aaaaaa]">Uzbek</span>
+                </div>
+                <input type="radio" name="langChoice" value="uz" onchange="changeLanguage('O\'zbekcha')" class="accent-[#8774e1] w-4 h-4">
+              </label>
+
+              <label class="p-3.5 flex items-center justify-between cursor-pointer hover:bg-white/5">
+                <div>
+                  <span class="text-white font-semibold block">Русский</span>
+                  <span class="text-[10px] text-[#aaaaaa]">Russian</span>
+                </div>
+                <input type="radio" name="langChoice" value="ru" onchange="changeLanguage('Русский')" class="accent-[#8774e1] w-4 h-4">
+              </label>
+
+              <label class="p-3.5 flex items-center justify-between cursor-pointer hover:bg-white/5">
+                <div>
+                  <span class="text-white font-semibold block">Türkçe</span>
+                  <span class="text-[10px] text-[#aaaaaa]">Turkish</span>
+                </div>
+                <input type="radio" name="langChoice" value="tr" onchange="changeLanguage('Türkçe')" class="accent-[#8774e1] w-4 h-4">
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
     </div>
   </aside>
 
@@ -1138,9 +2233,16 @@
     }
 
     // Settings View Toggling (Image 2 exact transition)
+    const allSettingsSubViews = [
+      'subViewEditProfile', 'subViewGeneral', 'subViewPrivacy', 'subViewNotifications',
+      'subViewDataStorage', 'subViewChatFolders', 'subViewAnimations', 'subViewStickers',
+      'subViewShortcuts', 'subViewSessions', 'subViewLanguage'
+    ];
+
     function openSettingsView() {
       document.getElementById('viewChatList').classList.add('hidden');
       document.getElementById('viewSettings').classList.remove('hidden');
+      backToSettingsMain();
       lucide.createIcons();
     }
 
@@ -1148,6 +2250,250 @@
       document.getElementById('viewSettings').classList.add('hidden');
       document.getElementById('viewChatList').classList.remove('hidden');
       lucide.createIcons();
+    }
+
+    function openSettingsSubView(viewId) {
+      document.getElementById('settingsMainPage').classList.add('hidden');
+      allSettingsSubViews.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+      });
+      const target = document.getElementById(viewId);
+      if (target) {
+        target.classList.remove('hidden');
+      }
+
+      if (viewId === 'subViewEditProfile') {
+        initEditProfileSubView();
+      } else if (viewId === 'subViewChatFolders') {
+        initChatFoldersSubView();
+      }
+      lucide.createIcons();
+    }
+
+    function backToSettingsMain() {
+      allSettingsSubViews.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+      });
+      document.getElementById('settingsMainPage').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function initEditProfileSubView() {
+      if (authState && authState.user) {
+        const u = authState.user;
+        const fnInput = document.getElementById('editSubFirstName');
+        const lnInput = document.getElementById('editSubLastName');
+        const bioInput = document.getElementById('editSubBio');
+        const unInput = document.getElementById('editSubUsername');
+        const count = document.getElementById('editSubBioCount');
+
+        if (fnInput) fnInput.value = u.first_name || '';
+        if (lnInput) lnInput.value = u.last_name || '';
+        if (bioInput) {
+          bioInput.value = u.bio || 'https://abduvoitov11.github.io/portfolio/';
+          if (count) count.innerText = `${bioInput.value.length} / 70`;
+        }
+        if (unInput) unInput.value = u.username || 'Torabek_Abduvoitov';
+      }
+    }
+
+    function updateBioCounter(el) {
+      const c = document.getElementById('editSubBioCount');
+      if (c) c.innerText = `${el.value.length} / 70`;
+    }
+
+    async function saveEditProfile() {
+      const fn = document.getElementById('editSubFirstName')?.value.trim() || '';
+      const ln = document.getElementById('editSubLastName')?.value.trim() || '';
+      const bio = document.getElementById('editSubBio')?.value.trim() || '';
+      const un = document.getElementById('editSubUsername')?.value.trim() || '';
+
+      if (!fn) {
+        showToast('First name is required!', 'alert-triangle');
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/profile/update', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ first_name: fn, last_name: ln, about: bio })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast('Profile updated successfully! ✓');
+          if (authState && authState.user) {
+            authState.user.first_name = fn;
+            authState.user.last_name = ln;
+            authState.user.bio = bio;
+            authState.user.username = un;
+          }
+          document.getElementById('settingsDisplayName').innerText = `${fn} ${ln}`.trim();
+          document.getElementById('settingsUsernameDisplay').innerText = `@${un}`;
+          backToSettingsMain();
+        } else {
+          showToast('Error: ' + (data.error || 'Failed to save'), 'alert-triangle');
+        }
+      } catch(e) {
+        showToast('Connection error', 'alert-triangle');
+      }
+    }
+
+    function changeMessageFontSize(val) {
+      document.getElementById('genFontSizeDisplay').innerText = val;
+      document.documentElement.style.setProperty('--tg-msg-font-size', val + 'px');
+      localStorage.setItem('kiberiz_font_size', val);
+      showToast(`Font size set to ${val}px`);
+    }
+
+    function showWallpaperPicker() {
+      const newOpacity = prompt("Chat wallpaper doodle opacity (10-100%):", "75");
+      if (newOpacity) {
+        applyDoodleOpacity(parseInt(newOpacity) || 75);
+        showToast("Wallpaper updated! ✓");
+      }
+    }
+
+    function applyTelegramColorTheme(theme) {
+      localStorage.setItem('kiberiz_color_theme', theme);
+      showToast(`${theme.toUpperCase()} theme selected!`, 'palette');
+    }
+
+    function applyModeTheme(mode) {
+      localStorage.setItem('kiberiz_theme_mode', mode);
+      showToast(`Theme mode: ${mode.toUpperCase()} applied!`);
+    }
+
+    function applyTimeFormat(fmt) {
+      localStorage.setItem('kiberiz_time_format', fmt);
+      showToast(`Time format: ${fmt}-hour applied!`);
+    }
+
+    const privacyOptionCycles = {
+      privPhone: ['Everybody', 'My Contacts', 'Nobody'],
+      privLastSeen: ['Nobody', 'My Contacts', 'Everybody'],
+      privPhotos: ['Everybody', 'My Contacts', 'Nobody'],
+      privBio: ['Everybody', 'My Contacts', 'Nobody'],
+      privBirthday: ['My Contacts', 'Everybody', 'Nobody'],
+      privForward: ['Everybody', 'Nobody'],
+      privCalls: ['Everybody', 'My Contacts', 'Nobody'],
+      privVoices: ['Everybody', 'Nobody'],
+      privGroups: ['Everybody', 'My Contacts']
+    };
+
+    function cyclePrivacyOption(id, el) {
+      const target = document.getElementById(id);
+      if (!target) return;
+      const list = privacyOptionCycles[id] || ['Everybody', 'My Contacts', 'Nobody'];
+      const curr = target.innerText.trim();
+      const nextIdx = (list.indexOf(curr) + 1) % list.length;
+      const nextVal = list[nextIdx];
+      target.innerText = nextVal;
+      showToast(`${id.replace('priv', '')}: ${nextVal}`);
+    }
+
+    function togglePasscodeSetting() {
+      const el = document.getElementById('passcodeStatusLabel');
+      if (el.innerText === 'Disabled') {
+        el.innerText = 'Enabled';
+        el.className = 'text-emerald-400 font-semibold';
+        showToast('Passcode Lock enabled! 🔒');
+      } else {
+        el.innerText = 'Disabled';
+        el.className = 'text-[#aaaaaa]';
+        showToast('Passcode Lock disabled');
+      }
+    }
+
+    function toggle2FASetting() {
+      const el = document.getElementById('twoFaStatusLabel');
+      if (el.innerText === 'Disabled') {
+        el.innerText = 'Enabled (Active)';
+        el.className = 'text-emerald-400 font-semibold';
+        showToast('Two-Step Verification activated! 🛡️');
+      } else {
+        el.innerText = 'Disabled';
+        el.className = 'text-[#aaaaaa]';
+        showToast('Two-Step Verification disabled');
+      }
+    }
+
+    function initChatFoldersSubView() {
+      const box = document.getElementById('foldersDynamicList');
+      if (!box) return;
+      const counts = { all: allDialogs.length, personal: 0, groups: 0, channels: 0, bots: 0 };
+      allDialogs.forEach(d => {
+        if (d.category === 'personal') counts.personal++;
+        else if (d.category === 'groups') counts.groups++;
+        else if (d.category === 'channels') counts.channels++;
+        else if (d.category === 'bots') counts.bots++;
+      });
+
+      const list = [
+        { name: 'All Chats', count: counts.all, icon: 'message-square' },
+        { name: 'Personal', count: counts.personal, icon: 'user' },
+        { name: 'Groups', count: counts.groups, icon: 'users' },
+        { name: 'Channels', count: counts.channels, icon: 'megaphone' },
+        { name: 'Bots', count: counts.bots, icon: 'bot' }
+      ];
+
+      box.innerHTML = list.map(item => `
+        <div class="p-3.5 flex items-center justify-between hover:bg-white/5 cursor-pointer">
+          <div class="flex items-center gap-3">
+            <i data-lucide="${item.icon}" class="w-4 h-4 text-[#8774e1]"></i>
+            <span class="text-white font-semibold">${item.name}</span>
+          </div>
+          <span class="px-2 py-0.5 rounded-full bg-white/10 font-mono text-[10px] text-white">${item.count} chats</span>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function createNewFolderPrompt() {
+      const name = prompt("Enter new folder name:", "Work");
+      if (name && name.trim()) {
+        showToast(`Folder '${name.trim()}' created! 📁`, 'folder-plus');
+        initChatFoldersSubView();
+      }
+    }
+
+    function updateAnimationLevelLabel(val) {
+      const el = document.getElementById('animLevelLabel');
+      if (!el) return;
+      if (val == 1) el.innerText = "Power Saving";
+      else if (val == 2) el.innerText = "Nice and Fast";
+      else el.innerText = "Lots of Stuff";
+      showToast(`Animation level: ${el.innerText}`);
+    }
+
+    function filterShortcuts(q) {
+      const val = (q || '').toLowerCase().trim();
+      const groups = document.querySelectorAll('#shortcutsContainer [data-shortcut-group]');
+      groups.forEach(g => {
+        const text = g.innerText.toLowerCase();
+        if (!val || text.includes(val)) {
+          g.classList.remove('hidden');
+        } else {
+          g.classList.add('hidden');
+        }
+      });
+    }
+
+    function terminateOtherSessionsPrompt() {
+      if (confirm("Terminate all other active sessions?")) {
+        const list = document.getElementById('activeSessionsList');
+        if (list) {
+          list.innerHTML = `<div class="p-4 text-center text-xs text-emerald-400 font-semibold"><i data-lucide="check-circle" class="w-4 h-4 inline mr-1"></i> All other sessions terminated! Only this Chrome session is active.</div>`;
+          lucide.createIcons();
+        }
+        showToast('All other sessions terminated! ✓', 'shield-check');
+      }
+    }
+
+    function changeLanguage(langName) {
+      showToast(`Language changed to ${langName}! ✓`, 'globe');
     }
 
     // Hamburger Popover (Image 1 exact dropdown)
