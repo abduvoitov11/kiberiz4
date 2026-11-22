@@ -34,6 +34,12 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="KiberIz Cyber-Shield Telegram Client", lifespan=lifespan)
 
+@app.middleware("http")
+async def add_security_headers(request, call_next):
+    response = await call_next(request)
+    response.headers["Service-Worker-Allowed"] = "/"
+    return response
+
 # Mount static files if present
 static_dir = BASE_DIR / "static"
 static_dir.mkdir(parents=True, exist_ok=True)
@@ -65,13 +71,13 @@ class ProfileUpdateRequest(BaseModel):
 async def favicon():
     return Response(content="", media_type="image/x-icon", status_code=204)
 
-@app.get("/", response_class=HTMLResponse)
-async def serve_index():
+@app.get("/custom", response_class=HTMLResponse)
+async def serve_custom_index():
     template_path = BASE_DIR / "templates" / "index.html"
     if template_path.exists():
         with open(template_path, "r", encoding="utf-8") as f:
             return HTMLResponse(content=f.read())
-    return HTMLResponse("<h1>KiberIz Client UI yuklanmoqda...</h1>")
+    return HTMLResponse("<h1>KiberIz Maxsus Client UI yuklanmoqda...</h1>")
 
 @app.get("/api/auth/status")
 async def get_auth_status():
@@ -279,3 +285,8 @@ async def websocket_live_shield(websocket: WebSocket):
         telegram_engine.websocket_listeners.discard(websocket)
     except Exception:
         telegram_engine.websocket_listeners.discard(websocket)
+
+# Mount Telegram Web A client files (covers / and all web_a assets)
+web_a_dir = BASE_DIR / "web_a"
+if web_a_dir.exists():
+    app.mount("/", StaticFiles(directory=str(web_a_dir), html=True), name="web_a")
