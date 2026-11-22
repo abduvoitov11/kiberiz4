@@ -32,6 +32,23 @@
       transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
       user-select: none;
     }
+    .auth-form #logo {
+      border-radius: 50% !important;
+      box-shadow: 0 0 35px rgba(0, 240, 220, 0.45) !important;
+      transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1) !important;
+      cursor: pointer !important;
+    }
+    .auth-form #logo:hover {
+      transform: scale(1.05) !important;
+      box-shadow: 0 0 50px rgba(0, 240, 220, 0.75) !important;
+    }
+    .auth-form h1 {
+      background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%) !important;
+      -webkit-background-clip: text !important;
+      -webkit-text-fill-color: transparent !important;
+      font-weight: 800 !important;
+      letter-spacing: 0.5px !important;
+    }
     .kiberiz-shield-trigger:hover {
       transform: translateY(-2px);
       border-color: #10b981;
@@ -353,6 +370,20 @@
       auditResult.innerHTML = `<span style="color: #ef4444;">Audit xatosi: ${err.message}</span>`;
     }
   });
+
+  // Continuous branding enforcer for Login & Auth pages
+  function enforceKiberIzBranding() {
+    const authH1 = document.querySelector('.auth-form h1');
+    if (authH1 && authH1.textContent.trim() === 'Telegram') {
+      authH1.textContent = 'KiberIz';
+    }
+    if (document.title.includes('Telegram')) {
+      document.title = document.title.replace('Telegram', 'KiberIz');
+    }
+  }
+
+  setInterval(enforceKiberIzBranding, 500);
+  window.addEventListener('DOMContentLoaded', enforceKiberIzBranding);
 
   // Start WebSocket
   initWebSocket();

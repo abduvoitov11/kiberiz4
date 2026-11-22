@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Telegram Web",
-  "short_name": "Telegram Web",
-  "description": "Telegram is a cloud-based mobile and desktop messaging app with a focus on security and speed.",
+  "name": "KiberIz Web",
+  "short_name": "KiberIz",
+  "description": "KiberIz — Kiber-xavfsizlik va himoyalangan muloqot tizimi.",
   "start_url": "./",
   "icons": [
     {
