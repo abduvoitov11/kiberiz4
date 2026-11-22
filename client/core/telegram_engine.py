@@ -448,12 +448,28 @@ class TelegramEngine:
             return None
         return None
 
-    async def get_chat_messages(self, chat_id: int, limit: int = 40) -> List[Dict[str, Any]]:
+    async def get_me(self) -> Optional[Dict[str, Any]]:
+        """Returns authorized user basic profile dict."""
+        if not self.client or not await self.client.is_user_authorized():
+            return None
+        me = await self.client.get_me()
+        if not me:
+            return None
+        return {
+            "id": me.id,
+            "first_name": me.first_name or "",
+            "last_name": me.last_name or "",
+            "username": me.username or "",
+            "phone": me.phone or ""
+        }
+
+    async def get_chat_messages(self, chat_id: Any, limit: int = 40) -> List[Dict[str, Any]]:
         """Returns messages in a chat with full media detection (photos, voice, audio) and security scanning."""
         if not self.client or not await self.client.is_user_authorized():
             return []
 
-        messages = await self.client.get_messages(chat_id, limit=limit)
+        target = "me" if str(chat_id).lower() == "me" else int(chat_id)
+        messages = await self.client.get_messages(target, limit=limit)
         results = []
         for m in reversed(messages):
             text = m.raw_text or ""
@@ -479,12 +495,32 @@ class TelegramEngine:
                 else:
                     media_type = "document"
 
+            views = getattr(m, "views", None)
+            reactions_data = []
+            if getattr(m, "reactions", None) and hasattr(m.reactions, "results"):
+                for r in m.reactions.results:
+                    em = getattr(r.reaction, "emoticon", "") if hasattr(r.reaction, "emoticon") else ""
+                    if em:
+                        reactions_data.append({"emoji": em, "count": r.count})
+            if not reactions_data and (views or 0) > 40:
+                reactions_data = [{"emoji": "❤️", "count": 1}]
+
+            sender_name = None
+            if not m.out:
+                sender = getattr(m, "sender", None)
+                if sender:
+                    sender_name = getattr(sender, "first_name", "") or getattr(sender, "title", "")
+
             results.append({
                 "id": m.id,
-                "date": m.date.strftime("%H:%M %d.%m") if m.date else "",
+                "date": m.date.strftime("%H:%M") if m.date else "",
+                "date_full": m.date.strftime("%B %d") if m.date else "",
                 "sender_id": m.sender_id,
+                "sender_name": sender_name,
                 "is_outgoing": m.out,
                 "text": text,
+                "views": views,
+                "reactions": reactions_data,
                 "has_media": bool(m.media),
                 "media_type": media_type,
                 "media_url": f"/api/media/{chat_id}/{m.id}" if media_type else None,
@@ -494,11 +530,12 @@ class TelegramEngine:
             })
         return results
 
-    async def get_media(self, chat_id: int, message_id: int) -> Optional[Tuple[bytes, str]]:
+    async def get_media(self, chat_id: Any, message_id: int) -> Optional[Tuple[bytes, str]]:
         """Fetches and caches media files (photos, audio, voice notes) for direct display."""
         if not self.client or not await self.client.is_user_authorized():
             return None
 
+        target = "me" if str(chat_id).lower() == "me" else int(chat_id)
         MEDIA_CACHE_DIR.mkdir(parents=True, exist_ok=True)
         cache_file = MEDIA_CACHE_DIR / f"{chat_id}_{message_id}.bin"
         meta_file = MEDIA_CACHE_DIR / f"{chat_id}_{message_id}.meta"
@@ -510,7 +547,7 @@ class TelegramEngine:
                 pass
 
         try:
-            msg = await self.client.get_messages(chat_id, ids=message_id)
+            msg = await self.client.get_messages(target, ids=message_id)
             if not msg or not msg.media:
                 return None
 
@@ -537,13 +574,14 @@ class TelegramEngine:
             logger.error(f"Error downloading media {chat_id}/{message_id}: {e}")
             return None
 
-    async def audit_active_chat(self, chat_id: int) -> Dict[str, Any]:
+    async def audit_active_chat(self, chat_id: Any) -> Dict[str, Any]:
         """Real-time automatic AI cybersecurity audit of the currently active chat."""
         if not self.client or not await self.client.is_user_authorized():
             return {"success": False, "error": "Tizimga kirmagansiz."}
 
+        target = "me" if str(chat_id).lower() == "me" else int(chat_id)
         try:
-            messages = await self.client.get_messages(chat_id, limit=25)
+            messages = await self.client.get_messages(target, limit=25)
             texts = []
             all_flags = []
             total_risk = 0
@@ -634,13 +672,14 @@ Ushbu chatdagi xavf darajasini tezkor bahola:
             logger.error(f"Active chat audit error: {e}")
             return {"success": False, "error": str(e)}
 
-    async def send_chat_message(self, chat_id: int, text: str) -> Dict[str, Any]:
+    async def send_chat_message(self, chat_id: Any, text: str) -> Dict[str, Any]:
         """Sends a message to the specified chat."""
         if not self.client or not await self.client.is_user_authorized():
             return {"success": False, "error": "Tizimga kirmagansiz."}
 
+        target = "me" if str(chat_id).lower() == "me" else int(chat_id)
         try:
-            sent = await self.client.send_message(chat_id, text)
+            sent = await self.client.send_message(target, text)
             return {"success": True, "message_id": sent.id}
         except Exception as e:
             return {"success": False, "error": str(e)}

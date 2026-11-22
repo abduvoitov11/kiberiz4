@@ -113,34 +113,47 @@ async def get_dialogs():
     dialogs = await telegram_engine.get_dialogs_list(limit=35)
     return {"dialogs": dialogs}
 
+async def _resolve_chat_id(chat_id: str) -> Any:
+    if str(chat_id).lower() == "me":
+        return "me"
+    try:
+        return int(chat_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Noto'g'ri chat ID formati")
+
 @app.get("/api/messages/{chat_id}")
-async def get_chat_messages(chat_id: int):
-    messages = await telegram_engine.get_chat_messages(chat_id, limit=40)
+async def get_chat_messages(chat_id: str):
+    cid = await _resolve_chat_id(chat_id)
+    messages = await telegram_engine.get_chat_messages(cid, limit=40)
     return {"messages": messages}
 
 @app.get("/api/media/{chat_id}/{message_id}")
-async def get_chat_media(chat_id: int, message_id: int):
-    res = await telegram_engine.get_media(chat_id, message_id)
+async def get_chat_media(chat_id: str, message_id: int):
+    cid = await _resolve_chat_id(chat_id)
+    res = await telegram_engine.get_media(cid, message_id)
     if not res:
         raise HTTPException(status_code=404, detail="Media topilmadi yoki yuklab bo'lmadi")
     media_bytes, mime_type = res
     return Response(content=media_bytes, media_type=mime_type)
 
 @app.get("/api/avatar/{entity_id}")
-async def get_avatar_endpoint(entity_id: int):
-    res = await telegram_engine.get_avatar(entity_id)
+async def get_avatar_endpoint(entity_id: str):
+    cid = await _resolve_chat_id(entity_id)
+    res = await telegram_engine.get_avatar(cid)
     if not res:
         raise HTTPException(status_code=404, detail="Avatar mavjud emas")
     data_bytes, mime = res
     return Response(content=data_bytes, media_type=mime, headers={"Cache-Control": "public, max-age=86400"})
 
 @app.post("/api/chat/active-scan/{chat_id}")
-async def scan_active_chat(chat_id: int):
-    return await telegram_engine.audit_active_chat(chat_id)
+async def scan_active_chat(chat_id: str):
+    cid = await _resolve_chat_id(chat_id)
+    return await telegram_engine.audit_active_chat(cid)
 
 @app.post("/api/messages/{chat_id}/send")
-async def send_chat_message(chat_id: int, req: SendMessageRequest):
-    res = await telegram_engine.send_chat_message(chat_id, req.text)
+async def send_chat_message(chat_id: str, req: SendMessageRequest):
+    cid = await _resolve_chat_id(chat_id)
+    res = await telegram_engine.send_chat_message(cid, req.text)
     return res
 
 @app.post("/api/scan/text")
