@@ -7,6 +7,7 @@ from collections import deque
 from datetime import datetime
 from typing import Dict, Any, List, Optional, Tuple
 import qrcode
+from PIL import Image
 import httpx
 from telethon import TelegramClient, events
 from telethon.errors import (
@@ -207,11 +208,24 @@ class TelegramEngine:
             self._qr_login = await self.client.qr_login()
             url = self._qr_login.url
 
-            # Render QR code image to base64
-            qr = qrcode.QRCode(box_size=7, border=2)
+            # Render QR code image to base64 with center KiberIz logo
+            qr = qrcode.QRCode(box_size=8, border=2, error_correction=qrcode.constants.ERROR_CORRECT_H)
             qr.add_data(url)
             qr.make(fit=True)
-            img = qr.make_image(fill_color="#00ffcc", back_color="#0a0f1d")
+            img = qr.make_image(fill_color="#00f0dc", back_color="#070d1e").convert("RGBA")
+
+            # Center KiberIz Cyber-Shield Logo
+            logo_path = Path(__file__).resolve().parent.parent / "static" / "kiberiz_logo.png"
+            if logo_path.exists():
+                try:
+                    logo = Image.open(str(logo_path)).convert("RGBA")
+                    qr_w, qr_h = img.size
+                    logo_size = int(qr_w * 0.26)
+                    logo = logo.resize((logo_size, logo_size), Image.Resampling.LANCZOS)
+                    pos = ((qr_w - logo_size) // 2, (qr_h - logo_size) // 2)
+                    img.paste(logo, pos, mask=logo)
+                except Exception as logo_err:
+                    logger.warning(f"Failed to overlay KiberIz logo on QR: {logo_err}")
 
             buf = io.BytesIO()
             img.save(buf, format="PNG")

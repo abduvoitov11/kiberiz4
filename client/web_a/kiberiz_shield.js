@@ -49,6 +49,60 @@
       font-weight: 800 !important;
       letter-spacing: 0.5px !important;
     }
+
+    /* KiberIz Animated Floating QR Code Center Shield */
+    #auth-qr-form .qr-plane,
+    .qr-plane,
+    .PpydUPyY,
+    .kiberiz-qr-shield {
+      background-color: #081126 !important;
+      background-image: url('./assets/telegram-logo-DY3LTI8H.svg') !important;
+      background-size: 100% 100% !important;
+      background-position: center !important;
+      background-repeat: no-repeat !important;
+      border-radius: 50% !important;
+      border: 2px solid rgba(0, 240, 220, 0.6) !important;
+      box-shadow: 0 0 18px rgba(0, 240, 220, 0.75), inset 0 0 10px rgba(0, 240, 220, 0.4) !important;
+      animation: kiberizQrHilpira 2.8s ease-in-out infinite !important;
+      z-index: 10 !important;
+      cursor: pointer !important;
+    }
+
+    #auth-qr-form .qr-plane canvas,
+    .qr-plane canvas,
+    .PpydUPyY canvas {
+      display: none !important;
+      opacity: 0 !important;
+      visibility: hidden !important;
+    }
+
+    @keyframes kiberizQrHilpira {
+      0% {
+        transform: translate(-50%, -50%) scale(1) rotate(0deg);
+        filter: drop-shadow(0 0 6px rgba(0, 240, 220, 0.6));
+        box-shadow: 0 0 14px rgba(0, 240, 220, 0.5), inset 0 0 8px rgba(0, 240, 220, 0.35);
+      }
+      25% {
+        transform: translate(-50%, -52%) scale(1.05) rotate(-2deg);
+        filter: drop-shadow(0 0 14px rgba(0, 240, 220, 0.9));
+        box-shadow: 0 0 24px rgba(0, 240, 220, 0.85), inset 0 0 12px rgba(0, 240, 220, 0.55);
+      }
+      50% {
+        transform: translate(-50%, -48%) scale(1.02) rotate(2deg);
+        filter: drop-shadow(0 0 9px rgba(0, 240, 220, 0.7));
+        box-shadow: 0 0 18px rgba(0, 240, 220, 0.7), inset 0 0 9px rgba(0, 240, 220, 0.45);
+      }
+      75% {
+        transform: translate(-50%, -51%) scale(1.06) rotate(-1.5deg);
+        filter: drop-shadow(0 0 16px rgba(0, 240, 220, 0.95));
+        box-shadow: 0 0 26px rgba(0, 240, 220, 0.85), inset 0 0 13px rgba(0, 240, 220, 0.6);
+      }
+      100% {
+        transform: translate(-50%, -50%) scale(1) rotate(0deg);
+        filter: drop-shadow(0 0 6px rgba(0, 240, 220, 0.6));
+        box-shadow: 0 0 14px rgba(0, 240, 220, 0.5), inset 0 0 8px rgba(0, 240, 220, 0.35);
+      }
+    }
     .kiberiz-shield-trigger:hover {
       transform: translateY(-2px);
       border-color: #10b981;
@@ -380,6 +434,33 @@
     if (document.title.includes('Telegram')) {
       document.title = document.title.replace('Telegram', 'KiberIz');
     }
+
+    // Enforce cyber shield logo on any QR code
+    const qrPlanes = document.querySelectorAll('#auth-qr-form .qr-plane, .qr-plane, .PpydUPyY');
+    qrPlanes.forEach(plane => {
+      const canvases = plane.querySelectorAll('canvas');
+      canvases.forEach(c => {
+        c.style.display = 'none';
+        c.style.opacity = '0';
+        c.style.visibility = 'hidden';
+      });
+      plane.style.setProperty('background', '#081126 url(/assets/telegram-logo-DY3LTI8H.svg) 50%/100% no-repeat', 'important');
+      plane.style.setProperty('border-radius', '50%', 'important');
+      plane.style.setProperty('animation', 'kiberizQrHilpira 2.8s ease-in-out infinite', 'important');
+      plane.style.setProperty('box-shadow', '0 0 18px rgba(0, 240, 220, 0.75), inset 0 0 10px rgba(0, 240, 220, 0.4)', 'important');
+      plane.style.setProperty('z-index', '10', 'important');
+    });
+
+    // If QR container exists but .qr-plane is not yet attached, inject floating shield
+    const qrInners = document.querySelectorAll('.qr-inner, #auth-qr-form .qr-outer');
+    qrInners.forEach(inner => {
+      if (!inner.querySelector('.qr-plane') && !inner.querySelector('.kiberiz-qr-shield')) {
+        const shield = document.createElement('div');
+        shield.className = 'qr-plane kiberiz-qr-shield';
+        shield.style.cssText = 'position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:54px;height:54px;background:#081126 url(/assets/telegram-logo-DY3LTI8H.svg) 50%/100% no-repeat;border-radius:50%;border:2px solid rgba(0,240,220,0.6);z-index:10;animation:kiberizQrHilpira 2.8s ease-in-out infinite;box-shadow:0 0 18px rgba(0,240,220,0.75),inset 0 0 10px rgba(0,240,220,0.4);';
+        inner.appendChild(shield);
+      }
+    });
   }
 
   setInterval(enforceKiberIzBranding, 500);
