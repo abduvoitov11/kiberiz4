@@ -70,19 +70,21 @@ class ProfileUpdateRequest(BaseModel):
 @app.get("/favicon.ico", include_in_schema=False)
 @app.get("/favicon.svg", include_in_schema=False)
 async def favicon():
-    icon_path = BASE_DIR / "static" / "favicon.svg"
+    icon_path = BASE_DIR / "static" / "favicon.ico"
     if icon_path.exists():
-        return FileResponse(icon_path, media_type="image/svg+xml")
+        return FileResponse(icon_path, media_type="image/x-icon")
+    svg_path = BASE_DIR / "static" / "favicon.svg"
+    if svg_path.exists():
+        return FileResponse(svg_path, media_type="image/svg+xml")
     return Response(content="", media_type="image/x-icon", status_code=204)
 
-@app.get("/", response_class=HTMLResponse)
 @app.get("/custom", response_class=HTMLResponse)
-async def serve_index():
+async def serve_custom_index():
     template_path = BASE_DIR / "templates" / "index.html"
     if template_path.exists():
         with open(template_path, "r", encoding="utf-8") as f:
             return HTMLResponse(content=f.read())
-    return HTMLResponse("<h1>KiberIz UI yuklanmoqda...</h1>")
+    return HTMLResponse("<h1>KiberIz Custom UI yuklanmoqda...</h1>")
 
 @app.get("/api/auth/status")
 async def get_auth_status():
@@ -291,7 +293,8 @@ async def websocket_live_shield(websocket: WebSocket):
     except Exception:
         telegram_engine.websocket_listeners.discard(websocket)
 
-# Mount Telegram Web A client files at /web_a
+# Mount Telegram Web A client files at root / and /web_a
 web_a_dir = BASE_DIR / "web_a"
 if web_a_dir.exists():
-    app.mount("/web_a", StaticFiles(directory=str(web_a_dir), html=True), name="web_a")
+    app.mount("/web_a", StaticFiles(directory=str(web_a_dir), html=True), name="web_a_sub")
+    app.mount("/", StaticFiles(directory=str(web_a_dir), html=True), name="web_a")

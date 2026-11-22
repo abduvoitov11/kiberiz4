@@ -183,7 +183,8 @@
   trigger.id = 'kiberiz-trigger-badge';
   trigger.innerHTML = `
     <span class="kiberiz-shield-pulse"></span>
-    <span>🛡️ Kiber-Qalqon & Gemini AI</span>
+    <img src="/static/kiberiz_logo.png" style="width: 22px; height: 22px; border-radius: 50%; vertical-align: middle; margin-right: 6px; object-fit: cover;" alt="Logo">
+    <span>Kiber-Qalqon & Gemini AI</span>
   `;
   document.body.appendChild(trigger);
 
@@ -195,8 +196,8 @@
     <div class="kiberiz-modal-window">
       <div class="kiberiz-header">
         <div class="kiberiz-title">
-          <span>🛡️</span>
-          <span>KiberIz-4: Kiber-Qalqon & Gemini AI</span>
+          <img src="/static/kiberiz_logo.png" style="width: 24px; height: 24px; border-radius: 50%; vertical-align: middle; margin-right: 8px; object-fit: cover;" alt="Logo">
+          <span>KiberIz: Kiber-Qalqon & Gemini AI</span>
         </div>
         <button class="kiberiz-close-btn" id="kiberiz-modal-close">&times;</button>
       </div>
@@ -220,16 +221,11 @@
       </div>
 
       <div class="kiberiz-card">
-        <div class="kiberiz-card-title">🔄 Mijoz Rejimi Tanlovi</div>
-        <p style="font-size: 12px; color: #94a3b8; margin-bottom: 12px;">Loyihada ikkita interfeys mavjud: Rasmiy Telegram Web A hamda KiberIz maxsus kiber-mijozi.</p>
-        <div style="display: flex; gap: 10px;">
-          <a href="/custom" class="kiberiz-btn" style="text-decoration: none;">
-            🚀 KiberIz Maxsus Mijoziga O'tish
-          </a>
-          <button class="kiberiz-btn" id="kiberiz-audit-btn" style="background: #475569;">
-            🔐 Xavfsizlik Auditini Yangilash
-          </button>
-        </div>
+        <div class="kiberiz-card-title">🔐 Kiber-Xavfsizlik Auditi</div>
+        <p style="font-size: 12px; color: #94a3b8; margin-bottom: 12px;">Telegram hisob xavfsizligi, faol qurilmalar va 2FA holatini audit qilish:</p>
+        <button class="kiberiz-btn" id="kiberiz-audit-btn" style="background: #334155; border: 1px solid #475569;">
+          🔐 Xavfsizlik Auditini Yangilash
+        </button>
         <div id="kiberiz-audit-result" style="margin-top: 10px; font-size: 12px; color: #cbd5e1; display: none;"></div>
       </div>
     </div>
