@@ -295,13 +295,14 @@ async def websocket_live_shield(websocket: WebSocket):
 
 @app.get("/download/apk")
 async def download_kiberiz_apk():
-    apk_path = BASE_DIR.parent / "android" / "KiberIz-Telegram.apk"
-    if apk_path.exists():
-        return FileResponse(
-            apk_path,
-            media_type="application/vnd.android.package-archive",
-            filename="KiberIz-Telegram.apk"
-        )
+    for name in ["kiberiz4.apk", "KiberIz-Telegram.apk"]:
+        apk_path = BASE_DIR.parent / "android" / name
+        if apk_path.exists():
+            return FileResponse(
+                apk_path,
+                media_type="application/vnd.android.package-archive",
+                filename="kiberiz4.apk"
+            )
     raise HTTPException(status_code=404, detail="KiberIz APK hali tayyor emas yoki yaratilmoqda...")
 
 # Mount Telegram Web A client files at root / and /web_a
