@@ -750,6 +750,9 @@
 
   // Continuous branding enforcer for Login & Auth pages
   function enforceKiberIzBranding() {
+    // Purge any lingering legacy 3D holographic card widgets if present
+    document.querySelectorAll('.kiberiz-profile-card-badge, [title*="3D Holografik"], #kiberiz-copy-card-link').forEach(el => el.remove());
+
     const authH1 = document.querySelector('.auth-form h1');
     if (authH1 && authH1.textContent.trim() === 'Telegram') {
       authH1.textContent = 'KiberIz';
