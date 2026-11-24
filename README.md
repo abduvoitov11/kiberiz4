@@ -9,19 +9,6 @@
 
 ---
 
-## 📌 Loyiha Haqida
-
-**«KiberIz-4»** — maktab o‘quvchilari va o‘smirlarning ijtimoiy tarmoqlardagi xavfsizligini ta’minlash, ularga **OSINT (Ochiq manbalar tahlili)** orqali bitta fotosurat orqali qanday ma’lumotlar fosh bo‘lishini ko‘rsatish va **5 daqiqada profilni to‘liq himoyalash** imkonini beruvchi innovatsion ekotizimdir.
-
-### 🎯 2 ta Asosiy Yo‘nalish:
-1. **OSINT Laboratoriyasi:** O‘quvchi ijtimoiy tarmoqqa joylagan bitta fotosurat orqali firibgarlar uning:
-   * Qaysi maktab va sinfda o‘qishini;
-   * Qaysi ko‘chada yashashini (deraza manzarasi yoki orqa fondagi belgilar);
-   * Qachon uyda yolg‘iz ekanligini qanday topib olishini ko‘rsatib beradi.
-2. **«Xavfsiz Profil» 5 daqiqalik Chek-listi:** Har bir o‘quvchiga 5 daqiqada profilini kiber-qalqon bilan yopish bo‘yicha amaliy qo‘llanma (telefon raqamni yashirish, 2FA yoqish, GPS teglarni o‘chirish, begona sessiyalarni yopish).
-
----
-
 ## 📂 Loyiha Tuzilmasi
 
 ```
