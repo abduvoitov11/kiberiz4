@@ -1788,8 +1788,105 @@ def sync_vip_to_github_installers(user_id: int, username: str, full_name: str, v
                 return False
     return False
 
+def fetch_user_vip_from_github(user_id: int) -> dict | None:
+    """Fetches a single user's live VIP status from private GitHub installers.txt when token is configured."""
+    token = _resolve_installers_github_token()
+    if not token or not user_id:
+        return None
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "KiberIz-Bot-Premium/1.0"
+    }
+    try:
+        req = urllib.request.Request(f"{GITHUB_INSTALLERS_CONTENTS_URL}?ref=main&t={int(time.time() * 1000)}", headers=headers)
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            meta = json.loads(resp.read().decode("utf-8"))
+        raw_txt = base64.b64decode(meta.get("content", "")).decode("utf-8", errors="ignore")
+        now_sec = int(time.time())
+        best_active = None
+        saw_revoked = False
+        for ln in raw_txt.splitlines():
+            s = ln.strip()
+            if not s or s.startswith("#"):
+                continue
+            parts = [p.strip() for p in s.split("|")]
+            if len(parts) < 11:
+                continue
+            try:
+                uid = int(parts[1])
+            except Exception:
+                continue
+            if uid != int(user_id):
+                continue
+            vip = parts[5]
+            notes = parts[11] if len(parts) > 11 else ""
+            role = parts[4].upper()
+            if vip == "MASTER" or role == "CO_FOUNDER":
+                return {"status": "master", "expires_at": 0, "notes": notes}
+            if vip.startswith("VIP_150:") or vip.startswith("VIP_ADMIN:") or vip.startswith("VIP_450:"):
+                try:
+                    exp_ms = int(vip.split(":", 1)[1].strip())
+                    exp_sec = exp_ms // 1000
+                    if exp_sec > now_sec and (best_active is None or exp_sec > best_active["expires_at"]):
+                        best_active = {"status": "active", "expires_at": exp_sec, "notes": notes}
+                except Exception:
+                    pass
+            elif vip.upper() in ("VIP_REVOKED", "REVOKED"):
+                saw_revoked = True
+        if best_active:
+            return best_active
+        if saw_revoked:
+            return {"status": "revoked", "expires_at": 0, "notes": "revoked"}
+        return {"status": "free", "expires_at": 0, "notes": ""}
+    except Exception as e:
+        logging.warning(f"Failed live GitHub VIP lookup for uid {user_id}: {e}")
+        return None
+
+def get_effective_vip_status(user_id: int) -> dict | None:
+    """Returns active subscription info if user already has Kiberiz Premium, else None."""
+    if not user_id:
+        return None
+    uid_str = str(user_id)
+    now_sec = int(time.time())
+    local_sub = PREMIUM_SUBS.get(uid_str)
+
+    remote = fetch_user_vip_from_github(user_id)
+    if remote:
+        st = remote.get("status")
+        if st == "master":
+            return {"status": "master", "expires_at": 0}
+        if st == "active" and remote.get("expires_at", 0) > now_sec:
+            exp_sec = remote["expires_at"]
+            cur = PREMIUM_SUBS.get(uid_str)
+            if not cur or cur.get("status") != "active" or exp_sec > int(cur.get("expires_at", 0) or 0):
+                PREMIUM_SUBS[uid_str] = {
+                    "user_id": int(user_id),
+                    "chat_id": int(user_id),
+                    "username": (cur or {}).get("username", ""),
+                    "full_name": (cur or {}).get("full_name", "KiberIz User"),
+                    "expires_at": exp_sec,
+                    "reminded": ("reminded" in remote.get("notes", "")),
+                    "status": "active",
+                    "github_synced": True,
+                }
+                _save_premium_subs(PREMIUM_SUBS)
+            return PREMIUM_SUBS[uid_str]
+        if st == "revoked":
+            if local_sub and local_sub.get("github_synced") and local_sub.get("status") == "active":
+                local_sub["status"] = "revoked"
+                local_sub["reminded"] = True
+                _save_premium_subs(PREMIUM_SUBS)
+            if not local_sub or local_sub.get("github_synced") or local_sub.get("status") != "active":
+                return None
+
+    if local_sub and local_sub.get("status") == "active" and int(local_sub.get("expires_at", 0) or 0) > now_sec:
+        return local_sub
+    return None
+
 def bootstrap_subs_from_github():
-    """Restores active 30-day Stars subscriptions from private GitHub installers.txt after restarts."""
+    """Restores active 30-day Stars & Admin subscriptions from private GitHub installers.txt after restarts."""
     token = _resolve_installers_github_token()
     if not token:
         return
@@ -1805,6 +1902,7 @@ def bootstrap_subs_from_github():
             meta = json.loads(resp.read().decode("utf-8"))
         raw_txt = base64.b64decode(meta.get("content", "")).decode("utf-8", errors="ignore")
         changed = False
+        now_sec = int(time.time())
         for ln in raw_txt.splitlines():
             s = ln.strip()
             if not s or s.startswith("#"):
@@ -1820,15 +1918,17 @@ def bootstrap_subs_from_github():
                 continue
             vip = parts[5]
             notes = parts[11] if len(parts) > 11 else ""
-            if vip.startswith("VIP_150:"):
+            if vip.startswith("VIP_150:") or vip.startswith("VIP_ADMIN:") or vip.startswith("VIP_450:"):
                 try:
                     exp_ms = int(vip.split(":", 1)[1].strip())
                     exp_sec = exp_ms // 1000
                 except Exception:
                     continue
+                if exp_sec <= now_sec:
+                    continue
                 k = str(uid)
                 cur = PREMIUM_SUBS.get(k)
-                if not cur or exp_sec > cur.get("expires_at", 0):
+                if not cur or cur.get("status") != "active" or exp_sec > cur.get("expires_at", 0):
                     PREMIUM_SUBS[k] = {
                         "user_id": uid,
                         "chat_id": uid,
@@ -1836,8 +1936,16 @@ def bootstrap_subs_from_github():
                         "full_name": parts[3],
                         "expires_at": exp_sec,
                         "reminded": ("reminded" in notes or "declined" in notes),
-                        "status": "declined" if "declined" in notes else "active"
+                        "status": "declined" if "declined" in notes else "active",
+                        "github_synced": True,
                     }
+                    changed = True
+            elif vip.upper() in ("VIP_REVOKED", "REVOKED"):
+                k = str(uid)
+                cur = PREMIUM_SUBS.get(k)
+                if cur and cur.get("github_synced") and cur.get("status") == "active":
+                    cur["status"] = "revoked"
+                    cur["reminded"] = True
                     changed = True
         if changed:
             _save_premium_subs(PREMIUM_SUBS)
@@ -1881,6 +1989,29 @@ async def send_premium_stars_invoice(chat_id: int, bot_instance, user_id: int, i
     record_bot_msg(chat_id, msg)
     return msg
 
+def _format_already_premium_text(active_sub: dict) -> str:
+    if active_sub.get("status") == "master":
+        exp_line = f"{p('TIMER', '⏰')} <b>Amal qilish muddati:</b> <b>Cheksiz (Master VIP)</b>"
+    else:
+        exp_sec = int(active_sub.get("expires_at", 0) or 0)
+        exp_line = f"{p('TIMER', '⏰')} <b>Amal qilish muddati:</b> <b>{_format_premium_expiry(exp_sec)}</b> gacha"
+
+    sync_warn = ""
+    if active_sub.get("github_synced") is False:
+        sync_warn = (
+            f"\n\n{p('WARN', '⚠️')} <i>Serverda GitHub sinxronizatsiya kaliti (GITHUB_INSTALLERS_TOKEN) "
+            f"sozlanmaganligi sababli ilova bazasiga hali yozilmadi.</i>"
+        )
+
+    return (
+        f"{p('DIAMOND', '💎')} <b>SIZDA ALLAQACHON KIBERIZ PREMIUM BOR!</b>\n\n"
+        f"{p('CHECK', '✅')} <b>Obuna holati:</b> <code>FAOL (VIP)</code>\n"
+        f"{exp_line}\n\n"
+        f"{p('LIGHT', '💡')} <i>Ilovada faollashtirish uchun: «Sozlamalar» -> «Kiberiz4» -> «KiberIz Premium» -> «🔄 VIP Holatini Tekshirish» tugmasini bosing.</i>\n"
+        f"{p('INFO', 'ℹ️')} <i>Muddat tugagan kuni botning o‘zi sizdan obunani uzaytirish haqida so‘raydi.</i>"
+        f"{sync_warn}"
+    )
+
 async def premium_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Handles Kiberiz Premium button / /premium / ?start=premium deep-link."""
     await prepare_clean_chat(update, context)
@@ -1892,14 +2023,15 @@ async def premium_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     context.user_data["waiting_for_comment_osint"] = False
     context.user_data["waiting_for_deepfake"] = False
 
-    sub = PREMIUM_SUBS.get(str(user.id)) if user else None
-    now_sec = int(time.time())
-    active_line = ""
-    if sub and sub.get("status") == "active" and sub.get("expires_at", 0) > now_sec:
-        active_line = (
-            f"\n\n{p('CHECK', '✅')} <b>Sizda faol obuna mavjud:</b> "
-            f"<code>{_format_premium_expiry(sub['expires_at'])}</code> gacha (+30 kun qo'shishingiz mumkin)."
+    active_sub = await asyncio.to_thread(get_effective_vip_status, user.id) if user else None
+    if active_sub:
+        await context.bot.send_message(
+            chat_id=chat_id,
+            text=_format_already_premium_text(active_sub),
+            parse_mode="HTML",
+            reply_markup=MAIN_KEYBOARD
         )
+        return
 
     prompt_text = (
         f"{p('DIAMOND', '💎')} <b>KIBERIZ PREMIUM (VIP OBUNA)</b>\n\n"
@@ -1909,7 +2041,6 @@ async def premium_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         f"• {p('ROBOT', '🤖')} <b>Kiberiz AI (Shaxsiy Agent):</b> Ilova bo'yicha to'liq yordamchi va o'zbekcha AI chat (kuniga 15 ta so'rov)\n"
         f"• {p('EYES', '👀')} <b>Yashirin ko'rish:</b> Bloklangan va yopiq profillarning rasmi hamda story holatini ko'rish va saqlash\n\n"
         f"{p('SHIELD', '🛡️')} <i>Ilovaning Arvoh (Ghost) rejimi, Anti-Delete va boshqa barcha funksiyalari mutlaqo bepul!</i>"
-        f"{active_line}"
     )
     await context.bot.send_message(
         chat_id=chat_id,
@@ -1959,26 +2090,52 @@ async def successful_payment_handler(update: Update, context: ContextTypes.DEFAU
 
     # Immediately persist +30 day VIP into private installers.txt so Android app & restarts stay synced
     vip_tag = f"VIP_150:{new_exp_ms}"
-    await asyncio.to_thread(sync_vip_to_github_installers, user.id, user.username or "", full_name, vip_tag, "sub_active")
+    sync_ok = await asyncio.to_thread(sync_vip_to_github_installers, user.id, user.username or "", full_name, vip_tag, "sub_active")
+    PREMIUM_SUBS[uid_str]["github_synced"] = bool(sync_ok)
+    _save_premium_subs(PREMIUM_SUBS)
 
     expiry_readable = _format_premium_expiry(new_exp_sec)
+    if sync_ok:
+        sync_note = f"{p('LIGHT', '💡')} <i>Ilova ichida «KiberIz Premium» -> «🔄 VIP Holatini Tekshirish» tugmasini bossangiz, obunangiz darhol faollashadi.</i>"
+    else:
+        logging.error(f"CRITICAL: Telegram Stars payment succeeded for uid={user.id} ({sp.total_amount} XTR) but GitHub installers.txt sync failed (check GITHUB_INSTALLERS_TOKEN env var!).")
+        sync_note = (
+            f"{p('WARN', '⚠️')} <b>Diqqat:</b> Telegram to'lovi qabul qilindi, ammo server muhitida GitHub sinxronizatsiya kaliti "
+            f"(<code>GITHUB_INSTALLERS_TOKEN</code>) kiritilmagani uchun ilova bazasiga avtomatik yozilmadi. Render Environment bo'limiga kalitni qo'shing!"
+        )
+
     success_text = (
         f"{p('TROPHY', '🎉')} <b>TO'LOV QABUL QILINDI — KIBERIZ PREMIUM FAOLLASHTIRILDI!</b>\n\n"
         f"{p('STAR', '⭐')} <b>To'landi:</b> <code>{sp.total_amount} Telegram Stars</code>\n"
         f"{p('TIMER', '⏰')} <b>Amal qilish muddati:</b> <code>30 kun</code> (<b>{expiry_readable}</b> gacha)\n\n"
         f"{p('CHECK', '✅')} Endi KiberIz ilovasida <b>Kiberiz AI</b> va <b>Yashirin ko'rish</b> funksiyalaridan bemalol foydalanishingiz mumkin!\n"
-        f"{p('LIGHT', '💡')} <i>Ilova ichida «KiberIz Premium» -> «🔄 VIP Holatini Tekshirish» tugmasini bossangiz, obunangiz darhol sinxronlanadi.</i>\n\n"
+        f"{sync_note}\n\n"
         f"{p('INFO', 'ℹ️')} <i>30 kundan keyin xuddi shu kuni bot sizga obunani davom ettirish haqida eslatma yuboradi.</i>"
     )
     await msg.reply_text(success_text, parse_mode="HTML", reply_markup=MAIN_KEYBOARD)
 
 async def check_due_premium_renewals(bot_instance):
-    """Checks for subscriptions hitting their 30-day renewal day and asks user whether to continue."""
+    """Checks pending GitHub VIP sync retries and 30-day renewal reminders."""
     now_sec = int(time.time())
     changed = False
     for uid_str, sub in list(PREMIUM_SUBS.items()):
         if not isinstance(sub, dict):
             continue
+        if sub.get("status") == "active" and not sub.get("github_synced") and int(sub.get("expires_at", 0) or 0) > now_sec:
+            try:
+                ok_retry = await asyncio.to_thread(
+                    sync_vip_to_github_installers,
+                    int(sub.get("user_id") or uid_str),
+                    sub.get("username", ""),
+                    sub.get("full_name", "KiberIz User"),
+                    f"VIP_150:{int(sub['expires_at']) * 1000}",
+                    "sub_active"
+                )
+                if ok_retry:
+                    sub["github_synced"] = True
+                    changed = True
+            except Exception:
+                pass
         if sub.get("status") != "active" or sub.get("reminded"):
             continue
         exp_sec = int(sub.get("expires_at", 0) or 0)
@@ -3174,6 +3331,13 @@ async def quiz_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
             parse_mode="HTML"
         )
     elif data == "prem_confirm_yes":
+        active_sub = await asyncio.to_thread(get_effective_vip_status, query.from_user.id)
+        if active_sub:
+            await query.edit_message_text(
+                _format_already_premium_text(active_sub),
+                parse_mode="HTML"
+            )
+            return
         await query.edit_message_text(
             f"{p('STAR', '⭐')} <b>{PREMIUM_PRICE_STARS} ⭐ Telegram Stars</b> (30 kun) uchun to'lov oynasi quyida ochildi! {p('DIAMOND', '💎')}",
             parse_mode="HTML"
