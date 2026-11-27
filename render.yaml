@@ -8,5 +8,13 @@ services:
     envVars:
       - key: BOT_TOKEN
         sync: false
+      - key: TELEGRAM_API_ID
+        sync: false
+      - key: TELEGRAM_API_HASH
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GITHUB_INSTALLERS_TOKEN
+        sync: false
       - key: PORT
         value: 10000

@@ -72,11 +72,14 @@ from telegram.ext import (
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-# Load BOT_TOKEN, ADMIN_ID, and GEMINI_API_KEY from environment variable or local gitignored .env file
+# Load BOT_TOKEN, ADMIN_ID, GEMINI_API_KEY, and Telegram MTProto credentials from environment variable or local gitignored .env file
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "")
 ADMIN_ID = os.environ.get("ADMIN_ID", "")
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 GITHUB_INSTALLERS_TOKEN = os.environ.get("GITHUB_INSTALLERS_TOKEN", "") or os.environ.get("GITHUB_TOKEN", "")
+TELEGRAM_API_ID = os.environ.get("TELEGRAM_API_ID", "")
+TELEGRAM_API_HASH = os.environ.get("TELEGRAM_API_HASH", "")
+APK_STORAGE_CHAT_ID = os.environ.get("APK_STORAGE_CHAT_ID", "")
 
 env_candidates = [
     os.path.join(BASE_DIR, ".env"),
@@ -98,6 +101,12 @@ for ef in env_candidates:
                         GEMINI_API_KEY = line_str.split("=", 1)[1].strip("\"' ")
                     elif (line_str.startswith("GITHUB_INSTALLERS_TOKEN=") or line_str.startswith("GITHUB_TOKEN=")) and not GITHUB_INSTALLERS_TOKEN:
                         GITHUB_INSTALLERS_TOKEN = line_str.split("=", 1)[1].strip("\"' ")
+                    elif line_str.startswith("TELEGRAM_API_ID=") and not TELEGRAM_API_ID:
+                        TELEGRAM_API_ID = line_str.split("=", 1)[1].strip("\"' ")
+                    elif line_str.startswith("TELEGRAM_API_HASH=") and not TELEGRAM_API_HASH:
+                        TELEGRAM_API_HASH = line_str.split("=", 1)[1].strip("\"' ")
+                    elif line_str.startswith("APK_STORAGE_CHAT_ID=") and not APK_STORAGE_CHAT_ID:
+                        APK_STORAGE_CHAT_ID = line_str.split("=", 1)[1].strip("\"' ")
         except Exception as env_err:
             logging.warning(f"Error reading {ef}: {env_err}")
 
@@ -441,6 +450,9 @@ MAIN_KEYBOARD = ReplyKeyboardMarkup(
         [
             KeyboardButton("Anonim SOS / Yordam", icon_custom_emoji_id=E["SOS"]),
             KeyboardButton("Kiberiz Premium", icon_custom_emoji_id=E["DIAMOND"])
+        ],
+        [
+            KeyboardButton("Kiberiz app", icon_custom_emoji_id=E["PHONE"])
         ]
     ],
     resize_keyboard=True,
@@ -531,7 +543,9 @@ MENU_BUTTON_TEXTS = {
     "🎭 Deepfake Detektor",
     "Deepfake Detektor",
     "👥 Guruh Kiber-Qalqoni",
-    "Guruh Kiber-Qalqoni"
+    "Guruh Kiber-Qalqoni",
+    "Kiberiz app",
+    "📱 Kiberiz app"
 }
 
 async def prepare_clean_chat(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -2015,11 +2029,465 @@ async def premium_renewal_watcher_loop(bot_instance):
             logging.warning(f"Renewal watcher loop error: {e}")
         await asyncio.sleep(60)
 
+# ==========================================
+# 📱 KIBERIZ APP (LATEST APK AUTO-SYNC & DELIVERY)
+# ==========================================
+VERSION_JSON_URL = "https://raw.githubusercontent.com/abduvoitov11/kiberiz-releases/main/version.json"
+DEFAULT_APK_DOWNLOAD_URL = "https://github.com/abduvoitov11/kiberiz-releases/releases/download/v14.0.0/kiberiz4.apk"
+APK_CACHE_FILE = os.path.join(BASE_DIR, "data", "apk_cache.json")
+APK_LOCAL_TMP_PATH = os.path.join(tempfile.gettempdir(), "kiberiz4_latest.apk")
+APK_WORKSPACE_CANDIDATE = os.path.join(os.path.dirname(BASE_DIR), "android", "kiberiz4.apk")
+BOT_API_MAX_UPLOAD_BYTES = 49 * 1024 * 1024
+APK_META_TTL_SECS = 15.0
+APK_WATCH_INTERVAL_SECS = 300
+
+_APK_META_MEM = {"ts": 0.0, "meta": None}
+_APK_DELIVERY_LOCK = asyncio.Lock()
+_TELETHON_CLIENT = None
+_TELETHON_LOCK = asyncio.Lock()
+
+def _load_apk_cache() -> dict:
+    data = load_json_store(APK_CACHE_FILE)
+    return data if isinstance(data, dict) else {}
+
+def _save_apk_cache(data: dict):
+    save_json_store(APK_CACHE_FILE, data)
+
+def _sha256_file(filepath: str) -> str:
+    h = hashlib.sha256()
+    with open(filepath, "rb") as f:
+        while True:
+            chunk = f.read(1024 * 1024)
+            if not chunk:
+                break
+            h.update(chunk)
+    return h.hexdigest()
+
+def fetch_latest_apk_meta(force: bool = False) -> dict:
+    """Fetches latest KiberIz APK release metadata from GitHub version.json with short TTL."""
+    now = time.time()
+    cached_mem = _APK_META_MEM.get("meta")
+    if not force and cached_mem and (now - _APK_META_MEM.get("ts", 0.0)) < APK_META_TTL_SECS:
+        return dict(cached_mem)
+
+    try:
+        req = urllib.request.Request(
+            f"{VERSION_JSON_URL}?t={int(now * 1000)}",
+            headers={"User-Agent": "KiberIz-Bot-Updater/1.0"}
+        )
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            meta = json.loads(resp.read().decode("utf-8"))
+        if isinstance(meta, dict) and meta.get("download_url"):
+            _APK_META_MEM["ts"] = now
+            _APK_META_MEM["meta"] = meta
+            return dict(meta)
+    except Exception as e:
+        logging.warning(f"Failed fetching version.json: {e}")
+
+    disk_cache = _load_apk_cache()
+    if disk_cache.get("meta"):
+        return dict(disk_cache["meta"])
+
+    return {
+        "version_name": "14.1.9",
+        "version_code": 72407,
+        "download_url": DEFAULT_APK_DOWNLOAD_URL,
+        "changelog": "KiberIz rasmiy xavfsiz Telegram ilovasi",
+        "sha256": "",
+        "size_bytes": 0,
+    }
+
+def _download_latest_apk_sync(meta: dict) -> str:
+    """Ensures latest APK file matching meta sha256/version is available locally on disk."""
+    expected_sha = (meta.get("sha256") or "").strip().lower()
+    expected_size = int(meta.get("size_bytes") or 0)
+    download_url = (meta.get("download_url") or DEFAULT_APK_DOWNLOAD_URL).strip()
+
+    for candidate in (APK_LOCAL_TMP_PATH, APK_WORKSPACE_CANDIDATE):
+        if candidate and os.path.exists(candidate):
+            try:
+                sz = os.path.getsize(candidate)
+                if sz > 1_000_000:
+                    if expected_sha and _sha256_file(candidate) == expected_sha:
+                        return candidate
+                    if not expected_sha and expected_size > 0 and sz == expected_size:
+                        cache_now = _load_apk_cache()
+                        if cache_now.get("version_code") == meta.get("version_code"):
+                            return candidate
+            except Exception:
+                pass
+
+    part_path = APK_LOCAL_TMP_PATH + ".part"
+    req = urllib.request.Request(download_url, headers={"User-Agent": "KiberIz-Bot-Updater/1.0"})
+    with urllib.request.urlopen(req, timeout=180) as resp, open(part_path, "wb") as out:
+        while True:
+            chunk = resp.read(1024 * 1024)
+            if not chunk:
+                break
+            out.write(chunk)
+
+    dl_size = os.path.getsize(part_path)
+    if dl_size < 1_000_000:
+        try:
+            os.remove(part_path)
+        except Exception:
+            pass
+        raise RuntimeError(f"Downloaded APK too small: {dl_size} bytes")
+
+    if expected_sha:
+        actual_sha = _sha256_file(part_path)
+        if actual_sha != expected_sha:
+            try:
+                os.remove(part_path)
+            except Exception:
+                pass
+            raise RuntimeError(f"APK SHA-256 mismatch: {actual_sha} != {expected_sha}")
+
+    os.replace(part_path, APK_LOCAL_TMP_PATH)
+    return APK_LOCAL_TMP_PATH
+
+def _cache_matches_meta(cache: dict, meta: dict) -> bool:
+    if not isinstance(cache, dict):
+        return False
+    m_sha = (meta.get("sha256") or "").strip().lower()
+    c_sha = (cache.get("sha256") or "").strip().lower()
+    m_code = int(meta.get("version_code") or 0)
+    c_code = int(cache.get("version_code") or 0)
+    if m_sha and c_sha:
+        return m_sha == c_sha and m_code == c_code
+    return m_code > 0 and m_code == c_code and (meta.get("version_name") == cache.get("version_name"))
+
+async def _get_telethon_bot_client():
+    """Returns a reusable MTProto Telethon bot client (receive_updates=False) for >50MB uploads."""
+    global _TELETHON_CLIENT
+    if not (BOT_TOKEN and TELEGRAM_API_ID and TELEGRAM_API_HASH):
+        return None
+    try:
+        from telethon import TelegramClient
+        from telethon.sessions import MemorySession
+    except ImportError:
+        logging.warning("Telethon package not installed; >50MB APK direct upload disabled.")
+        return None
+
+    async with _TELETHON_LOCK:
+        if _TELETHON_CLIENT is not None:
+            try:
+                if _TELETHON_CLIENT.is_connected():
+                    return _TELETHON_CLIENT
+                await _TELETHON_CLIENT.connect()
+                if await _TELETHON_CLIENT.is_user_authorized():
+                    return _TELETHON_CLIENT
+            except Exception:
+                pass
+            try:
+                await _TELETHON_CLIENT.disconnect()
+            except Exception:
+                pass
+            _TELETHON_CLIENT = None
+
+        client = TelegramClient(
+            MemorySession(),
+            int(str(TELEGRAM_API_ID).strip()),
+            str(TELEGRAM_API_HASH).strip(),
+            receive_updates=False,
+        )
+        await client.start(bot_token=BOT_TOKEN)
+        _TELETHON_CLIENT = client
+        return _TELETHON_CLIENT
+
+def _build_apk_caption(meta: dict, actual_size_bytes: int = 0) -> str:
+    ver_name = str(meta.get("version_name") or "latest")
+    ver_code = meta.get("version_code") or ""
+    sz = int(actual_size_bytes or meta.get("size_bytes") or 0)
+    size_line = f"{p('STAR', '✨')} <b>Hajmi:</b> <code>{sz / (1024 * 1024):.1f} MB</code>\n" if sz > 0 else ""
+    changelog = (meta.get("changelog") or "KiberIz rasmiy xavfsiz Telegram ilovasi").strip()
+    build_tag = f" (Build <code>{html.escape(str(ver_code))}</code>)" if ver_code else ""
+    return (
+        f"{p('SHIELD', '🛡️')} <b>KIBERIZ — ENG SO‘NGGI RASMIY VERSIYA</b>\n\n"
+        f"{p('PHONE', '📱')} <b>Versiya:</b> <code>v{html.escape(ver_name)}</code>{build_tag}\n"
+        f"{size_line}"
+        f"{p('INFO', '📝')} <b>Yangilanishlar:</b> <i>{html.escape(changelog)}</i>\n\n"
+        f"{p('CHECK', '✅')} <i>Faylni yuklab olib to‘g‘ridan-to‘g‘ri Android qurilmangizga o‘rnatishingiz mumkin. Botdagi ilova har yangi versiyada avtomatik yangilanib turadi!</i>"
+    )
+
+async def _send_apk_via_telethon(chat_id: int, meta: dict, cache: dict, filename: str, caption: str) -> bool:
+    tg = await _get_telethon_bot_client()
+    if tg is None:
+        return False
+
+    from telethon.tl.types import DocumentAttributeFilename, InputDocument
+    try:
+        from telethon.errors import FileReferenceExpiredError
+    except Exception:
+        FileReferenceExpiredError = Exception
+
+    rendered_caption = auto_premium(caption)
+
+    # 1. Instant cached MTProto InputDocument send (zero re-upload)
+    tg_doc = cache.get("tg_doc") if _cache_matches_meta(cache, meta) else None
+    if isinstance(tg_doc, dict) and tg_doc.get("id") and tg_doc.get("access_hash") is not None:
+        try:
+            fref = base64.b64decode(tg_doc.get("file_reference_b64") or "")
+            input_doc = InputDocument(
+                id=int(tg_doc["id"]),
+                access_hash=int(tg_doc["access_hash"]),
+                file_reference=fref,
+            )
+            sent = await tg.send_file(
+                chat_id,
+                input_doc,
+                caption=rendered_caption,
+                parse_mode="html",
+                force_document=True,
+                attributes=[DocumentAttributeFilename(filename)],
+            )
+            if sent:
+                record_bot_msg(chat_id, getattr(sent, "id", None))
+                return True
+        except FileReferenceExpiredError:
+            logging.info("Cached APK file_reference expired; refreshing...")
+        except Exception as e:
+            logging.warning(f"Cached InputDocument send failed: {e}")
+
+    # 2. Try refreshing file_reference from stored message if available
+    scid = cache.get("storage_chat_id")
+    smid = cache.get("storage_msg_id")
+    if scid and smid and _cache_matches_meta(cache, meta):
+        try:
+            stored = await tg.get_messages(int(scid), ids=int(smid))
+            if stored and getattr(stored, "media", None) and getattr(stored.media, "document", None):
+                doc = stored.media.document
+                sent = await tg.send_file(
+                    chat_id,
+                    doc,
+                    caption=rendered_caption,
+                    parse_mode="html",
+                    force_document=True,
+                    attributes=[DocumentAttributeFilename(filename)],
+                )
+                if sent:
+                    record_bot_msg(chat_id, getattr(sent, "id", None))
+                    cache["tg_doc"] = {
+                        "id": doc.id,
+                        "access_hash": doc.access_hash,
+                        "file_reference_b64": base64.b64encode(doc.file_reference or b"").decode("ascii"),
+                    }
+                    _save_apk_cache(cache)
+                    return True
+        except Exception as ref_err:
+            logging.warning(f"Refreshing stored APK document failed: {ref_err}")
+
+    # 3. Fresh download (if needed) + 2GB MTProto upload
+    apk_path = await asyncio.to_thread(_download_latest_apk_sync, meta)
+    actual_size = os.path.getsize(apk_path)
+    fresh_caption = _build_apk_caption(meta, actual_size)
+    sent = await tg.send_file(
+        chat_id,
+        apk_path,
+        caption=auto_premium(fresh_caption),
+        parse_mode="html",
+        force_document=True,
+        attributes=[DocumentAttributeFilename(filename)],
+    )
+    if not sent:
+        return False
+
+    record_bot_msg(chat_id, getattr(sent, "id", None))
+    new_cache = {
+        "version_code": int(meta.get("version_code") or 0),
+        "version_name": str(meta.get("version_name") or ""),
+        "sha256": (meta.get("sha256") or _sha256_file(apk_path)).strip().lower(),
+        "size_bytes": actual_size,
+        "meta": meta,
+        "storage_chat_id": chat_id,
+        "storage_msg_id": getattr(sent, "id", None),
+        "updated_at": int(time.time()),
+    }
+    doc = getattr(getattr(sent, "media", None), "document", None)
+    if doc is not None:
+        new_cache["tg_doc"] = {
+            "id": doc.id,
+            "access_hash": doc.access_hash,
+            "file_reference_b64": base64.b64encode(doc.file_reference or b"").decode("ascii"),
+        }
+    _save_apk_cache(new_cache)
+    return True
+
+async def apk_release_watcher_loop():
+    """Periodically syncs latest release metadata/APK when a newer version is published on GitHub."""
+    await asyncio.sleep(8)
+    while True:
+        try:
+            meta = await asyncio.to_thread(fetch_latest_apk_meta, True)
+            cache = _load_apk_cache()
+            if not _cache_matches_meta(cache, meta):
+                async with _APK_DELIVERY_LOCK:
+                    cache = _load_apk_cache()
+                    if not _cache_matches_meta(cache, meta):
+                        logging.info(f"New KiberIz APK release detected: v{meta.get('version_name')} ({meta.get('version_code')})")
+                        apk_path = await asyncio.to_thread(_download_latest_apk_sync, meta)
+                        actual_size = os.path.getsize(apk_path)
+                        fresh_cache = {
+                            "version_code": int(meta.get("version_code") or 0),
+                            "version_name": str(meta.get("version_name") or ""),
+                            "sha256": (meta.get("sha256") or _sha256_file(apk_path)).strip().lower(),
+                            "size_bytes": actual_size,
+                            "meta": meta,
+                            "updated_at": int(time.time()),
+                        }
+                        if APK_STORAGE_CHAT_ID:
+                            try:
+                                await _send_apk_via_telethon(
+                                    int(APK_STORAGE_CHAT_ID),
+                                    meta,
+                                    fresh_cache,
+                                    f"KiberIz_v{meta.get('version_name') or 'latest'}.apk",
+                                    _build_apk_caption(meta, actual_size),
+                                )
+                            except Exception as warm_err:
+                                logging.warning(f"Storage warm-up failed: {warm_err}")
+                                _save_apk_cache(fresh_cache)
+                        else:
+                            _save_apk_cache(fresh_cache)
+        except Exception as e:
+            logging.warning(f"APK release watcher error: {e}")
+        await asyncio.sleep(APK_WATCH_INTERVAL_SECS)
+
+async def kiberiz_app_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Handles 'Kiberiz app' button & /app command — always delivers latest KiberIz .APK."""
+    await prepare_clean_chat(update, context)
+    chat_id = update.effective_chat.id
+    context.user_data["waiting_for_ai"] = False
+    context.user_data["waiting_for_audit"] = False
+    context.user_data["waiting_for_sos"] = False
+    context.user_data["waiting_for_comment_osint"] = False
+    context.user_data["waiting_for_deepfake"] = False
+
+    status_msg = None
+    try:
+        status_msg = await context.bot.send_message(
+            chat_id=chat_id,
+            text=f"{p('REFRESH', '🔄')} <i>Kiberiz ilovasining eng so‘nggi versiyasi tekshirilmoqda va tayyorlanmoqda...</i>",
+            parse_mode="HTML",
+        )
+    except Exception:
+        pass
+
+    async with _APK_DELIVERY_LOCK:
+        meta = await asyncio.to_thread(fetch_latest_apk_meta, True)
+        cache = _load_apk_cache()
+        ver_name = str(meta.get("version_name") or "latest")
+        filename = f"KiberIz_v{ver_name}.apk"
+        caption = _build_apk_caption(meta)
+        delivered = False
+
+        # 1. Pre-seeded Bot API file_id from version.json or PTB-cached <=50MB upload matching latest SHA/code
+        ptb_file_id = (meta.get("telegram_file_id") or "").strip()
+        if not ptb_file_id and _cache_matches_meta(cache, meta):
+            ptb_file_id = (cache.get("ptb_file_id") or "").strip()
+
+        if ptb_file_id:
+            try:
+                await context.bot.send_document(
+                    chat_id=chat_id,
+                    document=ptb_file_id,
+                    filename=filename,
+                    caption=caption,
+                    parse_mode="HTML",
+                    reply_markup=MAIN_KEYBOARD,
+                )
+                delivered = True
+            except Exception as fid_err:
+                logging.warning(f"Cached Bot API file_id send failed: {fid_err}")
+
+        # 2. If APK <= 49MB, download and upload cleanly via Bot API directly
+        size_hint = int(meta.get("size_bytes") or 0)
+        if not delivered and 0 < size_hint <= BOT_API_MAX_UPLOAD_BYTES:
+            try:
+                apk_path = await asyncio.to_thread(_download_latest_apk_sync, meta)
+                actual_size = os.path.getsize(apk_path)
+                if actual_size <= BOT_API_MAX_UPLOAD_BYTES:
+                    with open(apk_path, "rb") as fdoc:
+                        res = await context.bot.send_document(
+                            chat_id=chat_id,
+                            document=fdoc,
+                            filename=filename,
+                            caption=_build_apk_caption(meta, actual_size),
+                            parse_mode="HTML",
+                            reply_markup=MAIN_KEYBOARD,
+                        )
+                    doc_obj = getattr(res, "document", None)
+                    _save_apk_cache({
+                        "version_code": int(meta.get("version_code") or 0),
+                        "version_name": ver_name,
+                        "sha256": (meta.get("sha256") or _sha256_file(apk_path)).strip().lower(),
+                        "size_bytes": actual_size,
+                        "ptb_file_id": doc_obj.file_id if doc_obj else "",
+                        "meta": meta,
+                        "updated_at": int(time.time()),
+                    })
+                    delivered = True
+            except Exception as bot_up_err:
+                logging.warning(f"Direct Bot API APK upload failed: {bot_up_err}")
+
+        # 3. Primary path for full APK (~88 MB): Telethon MTProto Bot upload/forward (up to 2 GB)
+        if not delivered:
+            try:
+                delivered = await _send_apk_via_telethon(chat_id, meta, cache, filename, caption)
+                if delivered and chat_id not in ACTIVE_KEYBOARD_MSGS:
+                    await context.bot.send_message(
+                        chat_id=chat_id,
+                        text=f"{p('CHECK', '✅')} <b>KiberIz v{html.escape(ver_name)}</b> muvaffaqiyatli yuborildi.",
+                        parse_mode="HTML",
+                        reply_markup=MAIN_KEYBOARD,
+                    )
+            except Exception as mt_err:
+                logging.warning(f"Telethon APK delivery failed: {mt_err}")
+
+        # 4. Copy cached message fallback if Telethon unavailable & same version already cached in chat
+        if not delivered and _cache_matches_meta(cache, meta) and cache.get("storage_chat_id") and cache.get("storage_msg_id"):
+            try:
+                copied = await context.bot.copy_message(
+                    chat_id=chat_id,
+                    from_chat_id=int(cache["storage_chat_id"]),
+                    message_id=int(cache["storage_msg_id"]),
+                    caption=auto_premium(caption),
+                    parse_mode="HTML",
+                    reply_markup=MAIN_KEYBOARD,
+                )
+                record_bot_msg(chat_id, getattr(copied, "message_id", None))
+                delivered = True
+            except Exception as cp_err:
+                logging.warning(f"copy_message APK fallback failed: {cp_err}")
+
+        # 5. Final graceful direct download link fallback if MTProto creds missing on host
+        if not delivered:
+            dl_url = (meta.get("download_url") or DEFAULT_APK_DOWNLOAD_URL).strip()
+            kb = InlineKeyboardMarkup([
+                [InlineKeyboardButton(f"⬇️ KiberIz v{ver_name} (.APK) yuklab olish", url=dl_url, icon_custom_emoji_id=E["ROCKET"])]
+            ])
+            await context.bot.send_message(
+                chat_id=chat_id,
+                text=(
+                    f"{caption}\n\n"
+                    f"{p('GLOBE', '🌐')} <b>To‘g‘ridan-to‘g‘ri yuklash havolasi:</b>\n<code>{html.escape(dl_url)}</code>"
+                ),
+                parse_mode="HTML",
+                reply_markup=kb,
+            )
+
+    if status_msg:
+        try:
+            await status_msg.delete()
+        except Exception:
+            pass
+
 async def post_init_tasks(application):
     global _RENEWAL_TASK_STARTED
     if not _RENEWAL_TASK_STARTED:
         _RENEWAL_TASK_STARTED = True
         asyncio.create_task(premium_renewal_watcher_loop(application.bot))
+        asyncio.create_task(apk_release_watcher_loop())
 
 async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await prepare_clean_chat(update, context)
@@ -2048,6 +2516,7 @@ async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         f"• 🎬 <b>Videolar (MP4, MOV):</b> Qurilma parametrlari va GPS aniqlash;\n"
         f"• 📄 <b>Hujjatlar (PDF, Word, Excel):</b> Muallif shaxsi va xavfli makroslar tekshiruvi;\n"
         f"• 🎵 <b>Audio & Ovozli xabarlar:</b> Yozib olingan dastur va qurilma teglari;\n"
+        f"• 📱 <b>Kiberiz app (/app):</b> KiberIz ilovasining eng so‘nggi rasmiy .APK versiyasini to‘g‘ridan-to‘g‘ri yuklab olish;\n"
         f"• 🤖 <b>AI Kiber-Maslahatchi:</b> Har qanday savolingizga 24/7 aqlli yordam!\n\n"
         f"{p('LIGHT', '👉')} <i>Tahlil qilish uchun istalgan surat, skrinshot, havola yoki savolingizni to‘g‘ridan-to‘g‘ri yuboring!</i>\n"
         f"{p('TEST', '🧪')} <i>GPS-li sinov rasmini olish uchun: /sample</i>"
@@ -4836,6 +5305,9 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     elif "Kiberiz Premium" in text or text.lower().startswith("/premium"):
         await premium_command(update, context)
         return
+    elif text.strip().lower() in ("kiberiz app", "📱 kiberiz app") or text.lower().startswith("/app") or text.lower().startswith("/apk") or text.lower().startswith("/download"):
+        await kiberiz_app_command(update, context)
+        return
 
     words = text.split()
     is_comment_mode = context.user_data.get("waiting_for_comment_osint", False)
@@ -5104,6 +5576,9 @@ def main():
     
     app.add_handler(CommandHandler("start", start_command))
     app.add_handler(CommandHandler("help", start_command))
+    app.add_handler(CommandHandler("app", kiberiz_app_command))
+    app.add_handler(CommandHandler("apk", kiberiz_app_command))
+    app.add_handler(CommandHandler("download", kiberiz_app_command))
     app.add_handler(CommandHandler("premium", premium_command))
     app.add_handler(CommandHandler("sample", sample_command))
     app.add_handler(CommandHandler("checklist", checklist_command))
