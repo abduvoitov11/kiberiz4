@@ -1647,7 +1647,7 @@ async def group_shield_command(update: Update, context: ContextTypes.DEFAULT_TYP
 # ==========================================
 PREMIUM_SUBS_FILE = os.path.join(BASE_DIR, "data", "premium_subs.json")
 GITHUB_INSTALLERS_CONTENTS_URL = "https://api.github.com/repos/abduvoitov11/kiberiz-installers/contents/installers.txt"
-PREMIUM_PRICE_STARS = 2
+PREMIUM_PRICE_STARS = 150
 PREMIUM_DURATION_DAYS = 30
 PREMIUM_DURATION_SECS = PREMIUM_DURATION_DAYS * 86400
 _INSTALLERS_SYNC_LOCK = threading.Lock()
