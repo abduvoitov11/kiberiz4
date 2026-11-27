@@ -6,7 +6,7 @@ Toshkent shahridagi 4-maktab o'quvchilari, o'qituvchilari va ota-onalarining sha
 
 ## 🚀 Texnologik Asos
 * **MTProto Dvigateli:** `Telethon 1.45.0`
-* **API Bog'lanish:** `api_id: 0`, `api_hash: <TELEGRAM_API_HASH>`
+* **API Bog'lanish:** `.env` orqali `TELEGRAM_API_ID` va `TELEGRAM_API_HASH` (`my.telegram.org`)
 * **Sun'iy Intellekt:** Google Gemini Multimodal Audio & Vision
 * **Backend:** `FastAPI` + `WebSocket` (Real-time xavfsizlik oqimi)
 * **Frontend:** Dark Glassmorphism Cyber UI (`Tailwind CSS`, `Lucide Icons`)
@@ -34,7 +34,7 @@ Toshkent shahridagi 4-maktab o'quvchilari, o'qituvchilari va ota-onalarining sha
 ## 🛠️ Ishga Tushirish
 
 ```bash
-cd /home/torabek/KiberIz4
+cd KiberIz4
 python3 client/run_client.py
 ```
 

@@ -15,3 +15,23 @@ anon_sos_reports.json
 client/data/
 *.session
 *.session-journal
+
+# Android build artifacts, signing keys, and secrets
+*.apk
+*.aab
+*.idsig
+*.keystore
+*.jks
+*.pem
+*.key
+*.dat
+android/ayugram_src/
+android/shield_build/
+android/locales/
+android/res_icons/
+android/tools/
+android/patched_*
+android/*.png
+login_secret_account.py
+server_bridge.py
+version.json

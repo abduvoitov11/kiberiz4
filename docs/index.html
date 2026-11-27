@@ -1227,14 +1227,8 @@
     }
 
     // ==========================================
-    // 🌐 GOOGLE GEMINI AI MULTI-KEY CLIENT & ENGINE
+    // 🌐 GOOGLE GEMINI AI CLIENT & ENGINE (No embedded public secrets)
     // ==========================================
-    const DEFAULT_GEMINI_KEYS = [
-      atob("REDACTED_KEY_REMOVED"),
-      atob("REDACTED_KEY_REMOVED"),
-      atob("REDACTED_KEY_REMOVED")
-    ];
-
     const GEMINI_WEB_MODELS = [
       "gemini-3.5-flash-lite",
       "gemini-3.1-flash-lite",
@@ -1243,7 +1237,11 @@
     ];
 
     async function queryLiveGeminiAI(prompt, imageBase64 = null, mimeType = "image/jpeg") {
-      const keysToTry = DEFAULT_GEMINI_KEYS;
+      const customKey = (localStorage.getItem('gemini_api_key') || "").trim();
+      if (!customKey) {
+        return null;
+      }
+      const keysToTry = [customKey];
 
       const sysInstruction = "Siz «KiberIz-4» — Toshkent shahri 4-sonli umumiy o'rta ta'lim maktabining Kiberxavfsizlik va Kiber-Gigiyena bo'yicha sun'iy intellekt virtual murabbiyisiz (Cyber-Mentor).\n" +
         "Vazifangiz: Maktab o'quvchilari (5-11 sinflar), ularning ota-onalari va o'qituvchilariga ijtimoiy tarmoqlar (Telegram, Instagram, TikTok), akkauntlarni himoyalash, 2FA, murakkab parollar, fishing havolalar, kiberbulling, shantaj, darknet (.onion saytlar), viruslar, onlayn o'yinlar (Roblox, Brawl Stars, PUBG) va shaxsiy ma'lumotlar xavfsizligi bo'yicha aniq, do'stona, tushunarli va amaliy yordam berish.\n" +

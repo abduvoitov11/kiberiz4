@@ -10,7 +10,7 @@ if ENV_PATH.exists():
     load_dotenv(ENV_PATH)
 
 API_ID = int(os.getenv("TELEGRAM_API_ID", "0"))
-API_HASH = os.getenv("TELEGRAM_API_HASH", "REDACTED_TELEGRAM_API_HASH")
+API_HASH = os.getenv("TELEGRAM_API_HASH", "")
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 
 # Gemini API Keys rotation
