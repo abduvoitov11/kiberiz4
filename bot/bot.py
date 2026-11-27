@@ -1647,7 +1647,7 @@ async def group_shield_command(update: Update, context: ContextTypes.DEFAULT_TYP
 # ==========================================
 PREMIUM_SUBS_FILE = os.path.join(BASE_DIR, "data", "premium_subs.json")
 GITHUB_INSTALLERS_CONTENTS_URL = "https://api.github.com/repos/abduvoitov11/kiberiz-installers/contents/installers.txt"
-PREMIUM_PRICE_STARS = 150
+PREMIUM_PRICE_STARS = 2
 PREMIUM_DURATION_DAYS = 30
 PREMIUM_DURATION_SECS = PREMIUM_DURATION_DAYS * 86400
 _INSTALLERS_SYNC_LOCK = threading.Lock()
@@ -1864,9 +1864,9 @@ def _build_premium_renew_keyboard() -> InlineKeyboardMarkup:
 async def send_premium_stars_invoice(chat_id: int, bot_instance, user_id: int, is_renewal: bool = False):
     title = "KiberIz Premium (30 kun)"
     desc = (
-        "Yana 30 kunga Kiberiz AI (15 ta/kun) va Yashirin ko'rish (VIP) obunasini uzaytirish — 150 Telegram Stars."
+        f"Yana 30 kunga Kiberiz AI (15 ta/kun) va Yashirin ko'rish (VIP) obunasini uzaytirish — {PREMIUM_PRICE_STARS} Telegram Stars."
         if is_renewal else
-        "Kiberiz AI (kunlik 15 so'rov) va Yashirin ko'rish (bloklangan profillar) funksiyalari 30 kunga ochiladi."
+        f"Kiberiz AI (kunlik 15 so'rov) va Yashirin ko'rish (bloklangan profillar) funksiyalari 30 kunga ({PREMIUM_PRICE_STARS} Stars) ochiladi."
     )
     payload = f"kiberiz_vip_150_{user_id}_{int(time.time())}"
     msg = await bot_instance.send_invoice(
@@ -1904,7 +1904,7 @@ async def premium_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     prompt_text = (
         f"{p('DIAMOND', '💎')} <b>KIBERIZ PREMIUM (VIP OBUNA)</b>\n\n"
         f"{p('STAR', '⭐')} <b>Siz rostan ham Kiberiz Premium sotib olmoqchimisiz?</b>\n\n"
-        f"{p('FIRE', '🔥')} <b>Narxi:</b> <code>150 ⭐ Telegram Stars</code> / <b>30 kun (1 oy)</b>\n\n"
+        f"{p('FIRE', '🔥')} <b>Narxi:</b> <code>{PREMIUM_PRICE_STARS} ⭐ Telegram Stars</code> / <b>30 kun (1 oy)</b>\n\n"
         f"{p('LOCK', '🔐')} <b>Premium orqali nimalar ochiladi:</b>\n"
         f"• {p('ROBOT', '🤖')} <b>Kiberiz AI (Shaxsiy Agent):</b> Ilova bo'yicha to'liq yordamchi va o'zbekcha AI chat (kuniga 15 ta so'rov)\n"
         f"• {p('EYES', '👀')} <b>Yashirin ko'rish:</b> Bloklangan va yopiq profillarning rasmi hamda story holatini ko'rish va saqlash\n\n"
@@ -1996,7 +1996,7 @@ async def check_due_premium_renewals(bot_instance):
                 f"{p('TIMER', '⏰')} <b>KIBERIZ PREMIUM (30 KUNLIK MUDDAT TUGADI)</b>\n\n"
                 f"{p('DIAMOND', '💎')} <b>Hurmatli foydalanuvchi!</b> Kiberiz Premium obunangiz bugun o'z nihoyasiga yetdi.\n\n"
                 f"{p('STAR', '⭐')} <b>Yana sotib olishni hohlaysizmi?</b>\n"
-                f"<i>(Keyingi 30 kun uchun narx: 150 ⭐ Telegram Stars)</i>"
+                f"<i>(Keyingi 30 kun uchun narx: {PREMIUM_PRICE_STARS} ⭐ Telegram Stars)</i>"
             )
             await bot_instance.send_message(
                 chat_id=chat_id,
@@ -3175,7 +3175,7 @@ async def quiz_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         )
     elif data == "prem_confirm_yes":
         await query.edit_message_text(
-            f"{p('STAR', '⭐')} <b>150 ⭐ Telegram Stars</b> (30 kun) uchun to'lov oynasi quyida ochildi! {p('DIAMOND', '💎')}",
+            f"{p('STAR', '⭐')} <b>{PREMIUM_PRICE_STARS} ⭐ Telegram Stars</b> (30 kun) uchun to'lov oynasi quyida ochildi! {p('DIAMOND', '💎')}",
             parse_mode="HTML"
         )
         await send_premium_stars_invoice(chat_id, context.bot, query.from_user.id, is_renewal=False)
@@ -3191,7 +3191,7 @@ async def quiz_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
             PREMIUM_SUBS[uid_str]["reminded"] = True
             _save_premium_subs(PREMIUM_SUBS)
         await query.edit_message_text(
-            f"{p('STAR', '⭐')} <b>Ajoyib!</b> Yana 30 kun (150 ⭐ Stars) uchun to'lov oynasi quyida ochildi! {p('ROCKET', '🚀')}",
+            f"{p('STAR', '⭐')} <b>Ajoyib!</b> Yana 30 kun ({PREMIUM_PRICE_STARS} ⭐ Stars) uchun to'lov oynasi quyida ochildi! {p('ROCKET', '🚀')}",
             parse_mode="HTML"
         )
         await send_premium_stars_invoice(chat_id, context.bot, query.from_user.id, is_renewal=True)
