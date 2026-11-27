@@ -16,7 +16,7 @@ INPUT_APK = ANDROID_DIR / "ayugram_lite.apk"
 TEMP_APK = ANDROID_DIR / "kiberiz_temp.apk"
 ALIGNED_APK = ANDROID_DIR / "kiberiz_aligned.apk"
 FINAL_APK = ANDROID_DIR / "KiberIz-Telegram.apk"
-DESKTOP_APK = Path.home() / "Desktop/kiberiz4.apk"
+DESKTOP_APK = Path(os.environ.get("KIBERIZ_DESKTOP_APK", str(Path.home() / "Desktop/kiberiz4.apk")))
 KEYSTORE = ANDROID_DIR / "kiberiz.keystore"
 LOGO_PATH = PROJECT_ROOT / "client/static/kiberiz_logo.png"
 CIRCLE_LOGO_PATH = ANDROID_DIR / "res_icons/kiberiz_circle_logo.png"
@@ -329,9 +329,9 @@ def main():
             print("📜 Updating AndroidManifest.xml package and authorities...")
             data = data.replace(ORIG_PKG_U16, CLONE_PKG_U16)
             data = data.replace(ORIG_PKG, CLONE_PKG)
-            data = data.replace((72379).to_bytes(4, 'little'), (1).to_bytes(4, 'little'))
-            data = data.replace(b'\x06\x00' + '13.1.1'.encode('utf-16le'), b'\x05\x00' + '1.0.0'.encode('utf-16le') + b'\x00\x00')
-            print("✅ Package cloned and version set to 1.0.0 (1) in manifest.")
+            data = data.replace((72379).to_bytes(4, 'little'), (72404).to_bytes(4, 'little'))
+            data = data.replace(b'\x06\x00' + '13.1.1'.encode('utf-16le'), b'\x06\x00' + '14.1.6'.encode('utf-16le'))
+            print("✅ Package cloned and version set to 14.1.6 (72404) in manifest.")
 
         # 3. Patch string pool in resources.arsc
         elif filename == 'resources.arsc':
