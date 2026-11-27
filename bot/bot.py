@@ -52,6 +52,7 @@ from telegram import (
     Message,
     CallbackQuery,
     Bot,
+    LabeledPrice,
     ReplyKeyboardMarkup,
     KeyboardButton,
     InlineKeyboardButton,
@@ -64,6 +65,7 @@ from telegram.ext import (
     CommandHandler,
     MessageHandler,
     CallbackQueryHandler,
+    PreCheckoutQueryHandler,
     ContextTypes,
     filters
 )
@@ -74,6 +76,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "")
 ADMIN_ID = os.environ.get("ADMIN_ID", "")
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+GITHUB_INSTALLERS_TOKEN = os.environ.get("GITHUB_INSTALLERS_TOKEN", "") or os.environ.get("GITHUB_TOKEN", "")
 
 env_candidates = [
     os.path.join(BASE_DIR, ".env"),
@@ -93,6 +96,8 @@ for ef in env_candidates:
                         ADMIN_ID = line_str.split("=", 1)[1].strip("\"' ")
                     elif line_str.startswith("GEMINI_API_KEY=") and not GEMINI_API_KEY:
                         GEMINI_API_KEY = line_str.split("=", 1)[1].strip("\"' ")
+                    elif (line_str.startswith("GITHUB_INSTALLERS_TOKEN=") or line_str.startswith("GITHUB_TOKEN=")) and not GITHUB_INSTALLERS_TOKEN:
+                        GITHUB_INSTALLERS_TOKEN = line_str.split("=", 1)[1].strip("\"' ")
         except Exception as env_err:
             logging.warning(f"Error reading {ef}: {env_err}")
 
@@ -434,7 +439,8 @@ MAIN_KEYBOARD = ReplyKeyboardMarkup(
             KeyboardButton("AI Kiber-Maslahatchi", icon_custom_emoji_id=E["LIGHT"])
         ],
         [
-            KeyboardButton("Anonim SOS / Yordam", icon_custom_emoji_id=E["SOS"])
+            KeyboardButton("Anonim SOS / Yordam", icon_custom_emoji_id=E["SOS"]),
+            KeyboardButton("Kiberiz Premium", icon_custom_emoji_id=E["DIAMOND"])
         ]
     ],
     resize_keyboard=True,
@@ -520,6 +526,8 @@ MENU_BUTTON_TEXTS = {
     "AI Kiber-Maslahatchi",
     "🤖 AI Kiber-Maslahatchi",
     "Anonim SOS / Yordam",
+    "Kiberiz Premium",
+    "💎 Kiberiz Premium",
     "🎭 Deepfake Detektor",
     "Deepfake Detektor",
     "👥 Guruh Kiber-Qalqoni",
@@ -1620,17 +1628,413 @@ async def group_shield_command(update: Update, context: ContextTypes.DEFAULT_TYP
         )
         await context.bot.send_message(chat_id=chat_id, text=text, parse_mode="HTML", reply_markup=MAIN_KEYBOARD)
 
+# ==========================================
+# 💎 KIBERIZ PREMIUM (150 STARS / 30 KUN OBUNA)
+# ==========================================
+PREMIUM_SUBS_FILE = os.path.join(BASE_DIR, "data", "premium_subs.json")
+GITHUB_INSTALLERS_CONTENTS_URL = "https://api.github.com/repos/abduvoitov11/kiberiz-installers/contents/installers.txt"
+PREMIUM_PRICE_STARS = 150
+PREMIUM_DURATION_DAYS = 30
+PREMIUM_DURATION_SECS = PREMIUM_DURATION_DAYS * 86400
+_INSTALLERS_SYNC_LOCK = threading.Lock()
+_RENEWAL_TASK_STARTED = False
+
+def _load_premium_subs() -> dict:
+    data = load_json_store(PREMIUM_SUBS_FILE)
+    return data if isinstance(data, dict) else {}
+
+def _save_premium_subs(data: dict):
+    save_json_store(PREMIUM_SUBS_FILE, data)
+
+PREMIUM_SUBS = _load_premium_subs()
+
+def _resolve_installers_github_token() -> str:
+    if GITHUB_INSTALLERS_TOKEN:
+        return GITHUB_INSTALLERS_TOKEN.strip()
+    env_tok = (os.environ.get("GITHUB_INSTALLERS_TOKEN") or os.environ.get("GITHUB_TOKEN") or "").strip()
+    if env_tok:
+        return env_tok
+    creds_path = os.path.expanduser("~/.git-credentials")
+    if os.path.exists(creds_path):
+        try:
+            with open(creds_path, "r", encoding="utf-8") as f:
+                for ln in f:
+                    ln = ln.strip()
+                    if ln:
+                        parsed = urllib.parse.urlparse(ln)
+                        if parsed.password:
+                            return urllib.parse.unquote(parsed.password).strip()
+        except Exception:
+            pass
+    return ""
+
+def _sanitize_reg_field(val: str) -> str:
+    if val is None:
+        return "-"
+    s = str(val).replace("|", "/").replace("\r", " ").replace("\n", " ").strip()
+    return s if s else "-"
+
+def sync_vip_to_github_installers(user_id: int, username: str, full_name: str, vip_status: str, notes: str = "bot_sub_150"):
+    """Synchronizes a Telegram user's 30-day KiberIz Premium status with private installers.txt on GitHub."""
+    token = _resolve_installers_github_token()
+    if not token or not user_id:
+        return False
+
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "KiberIz-Bot-Premium/1.0"
+    }
+    uname_norm = f"@{username.lstrip('@')}" if username else "@none"
+    full_norm = _sanitize_reg_field(full_name or "KiberIz User")
+    now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+
+    with _INSTALLERS_SYNC_LOCK:
+        for _attempt in range(3):
+            try:
+                get_req = urllib.request.Request(
+                    f"{GITHUB_INSTALLERS_CONTENTS_URL}?ref=main&t={int(time.time() * 1000)}",
+                    headers=headers
+                )
+                with urllib.request.urlopen(get_req, timeout=12) as resp:
+                    meta = json.loads(resp.read().decode("utf-8"))
+                sha = meta.get("sha")
+                raw_txt = base64.b64decode(meta.get("content", "")).decode("utf-8", errors="ignore")
+
+                header_lines = []
+                row_lines = []
+                matched = False
+                for ln in raw_txt.replace("\r\n", "\n").splitlines():
+                    s = ln.strip()
+                    if not s:
+                        continue
+                    if s.startswith("#"):
+                        header_lines.append(s)
+                        continue
+                    parts = [p.strip() for p in s.split("|")]
+                    if len(parts) >= 11 and parts[1] == str(user_id):
+                        matched = True
+                        while len(parts) < 12:
+                            parts.append("active")
+                        parts[5] = vip_status
+                        parts[10] = now_str
+                        parts[11] = _sanitize_reg_field(notes)
+                        row_lines.append(" | ".join(_sanitize_reg_field(x) for x in parts[:12]))
+                    else:
+                        row_lines.append(s)
+
+                if not header_lines:
+                    header_lines = [
+                        "# KiberIz-4 O'rnatuvchilar Shaxsiy Ro'yxati (GitHub .txt Bazasi)",
+                        "# Format: KEY | TELEGRAM_ID | USERNAME | FULL_NAME | ROLE | VIP_STATUS | DEVICE | ANDROID_VER | APP_VER | FIRST_SEEN | LAST_SEEN | NOTES"
+                    ]
+
+                if not matched:
+                    bot_key = f"bot_{user_id}"
+                    row_lines.append(" | ".join([
+                        bot_key,
+                        str(user_id),
+                        _sanitize_reg_field(uname_norm),
+                        full_norm,
+                        "USER",
+                        vip_status,
+                        "Telegram Bot (@Kiberiz_bot)",
+                        "Stars",
+                        "v1.0.0",
+                        now_str,
+                        now_str,
+                        _sanitize_reg_field(notes)
+                    ]))
+
+                new_content = "\n".join(header_lines + row_lines) + "\n"
+                put_payload = json.dumps({
+                    "message": f"Bot VIP sync for uid {user_id}: {vip_status}",
+                    "content": base64.b64encode(new_content.encode("utf-8")).decode("ascii"),
+                    "sha": sha,
+                    "branch": "main"
+                }).encode("utf-8")
+                put_req = urllib.request.Request(
+                    GITHUB_INSTALLERS_CONTENTS_URL,
+                    data=put_payload,
+                    method="PUT",
+                    headers={**headers, "Content-Type": "application/json"}
+                )
+                with urllib.request.urlopen(put_req, timeout=12) as put_resp:
+                    if put_resp.status in (200, 201):
+                        return True
+            except urllib.error.HTTPError as he:
+                if he.code == 409:
+                    time.sleep(0.3)
+                    continue
+                logging.warning(f"GitHub VIP sync HTTP error: {he.code}")
+                return False
+            except Exception as e:
+                logging.warning(f"GitHub VIP sync failed: {e}")
+                return False
+    return False
+
+def bootstrap_subs_from_github():
+    """Restores active 30-day Stars subscriptions from private GitHub installers.txt after restarts."""
+    token = _resolve_installers_github_token()
+    if not token:
+        return
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "KiberIz-Bot-Premium/1.0"
+    }
+    try:
+        req = urllib.request.Request(f"{GITHUB_INSTALLERS_CONTENTS_URL}?ref=main&t={int(time.time() * 1000)}", headers=headers)
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            meta = json.loads(resp.read().decode("utf-8"))
+        raw_txt = base64.b64decode(meta.get("content", "")).decode("utf-8", errors="ignore")
+        changed = False
+        for ln in raw_txt.splitlines():
+            s = ln.strip()
+            if not s or s.startswith("#"):
+                continue
+            parts = [p.strip() for p in s.split("|")]
+            if len(parts) < 11:
+                continue
+            try:
+                uid = int(parts[1])
+            except Exception:
+                continue
+            if uid <= 0:
+                continue
+            vip = parts[5]
+            notes = parts[11] if len(parts) > 11 else ""
+            if vip.startswith("VIP_150:"):
+                try:
+                    exp_ms = int(vip.split(":", 1)[1].strip())
+                    exp_sec = exp_ms // 1000
+                except Exception:
+                    continue
+                k = str(uid)
+                cur = PREMIUM_SUBS.get(k)
+                if not cur or exp_sec > cur.get("expires_at", 0):
+                    PREMIUM_SUBS[k] = {
+                        "user_id": uid,
+                        "chat_id": uid,
+                        "username": parts[2].lstrip("@") if parts[2] != "@none" else "",
+                        "full_name": parts[3],
+                        "expires_at": exp_sec,
+                        "reminded": ("reminded" in notes or "declined" in notes),
+                        "status": "declined" if "declined" in notes else "active"
+                    }
+                    changed = True
+        if changed:
+            _save_premium_subs(PREMIUM_SUBS)
+    except Exception as e:
+        logging.warning(f"Failed bootstrapping subs from GitHub: {e}")
+
+def _format_premium_expiry(ts_sec: int) -> str:
+    return datetime.datetime.fromtimestamp(ts_sec).strftime("%d.%m.%Y %H:%M")
+
+def _build_premium_confirm_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup([
+        [InlineKeyboardButton("Ha, rostan", callback_data="prem_confirm_yes", icon_custom_emoji_id=E["CHECK"])],
+        [InlineKeyboardButton("Yo'q, adashib bosib yubordim", callback_data="prem_confirm_no", icon_custom_emoji_id=E["CROSS"])]
+    ])
+
+def _build_premium_renew_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup([
+        [
+            InlineKeyboardButton("Ha", callback_data="prem_renew_yes", icon_custom_emoji_id=E["CHECK"]),
+            InlineKeyboardButton("Yo'q", callback_data="prem_renew_no", icon_custom_emoji_id=E["CROSS"])
+        ]
+    ])
+
+async def send_premium_stars_invoice(chat_id: int, bot_instance, user_id: int, is_renewal: bool = False):
+    title = "KiberIz Premium (30 kun)"
+    desc = (
+        "Yana 30 kunga Kiberiz AI (15 ta/kun) va Yashirin ko'rish (VIP) obunasini uzaytirish — 150 Telegram Stars."
+        if is_renewal else
+        "Kiberiz AI (kunlik 15 so'rov) va Yashirin ko'rish (bloklangan profillar) funksiyalari 30 kunga ochiladi."
+    )
+    payload = f"kiberiz_vip_150_{user_id}_{int(time.time())}"
+    msg = await bot_instance.send_invoice(
+        chat_id=chat_id,
+        title=title,
+        description=desc,
+        payload=payload,
+        currency="XTR",
+        prices=[LabeledPrice(label="KiberIz Premium (30 kun)", amount=PREMIUM_PRICE_STARS)],
+        provider_token=""
+    )
+    record_bot_msg(chat_id, msg)
+    return msg
+
+async def premium_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Handles Kiberiz Premium button / /premium / ?start=premium deep-link."""
+    await prepare_clean_chat(update, context)
+    chat_id = update.effective_chat.id
+    user = update.effective_user
+    context.user_data["waiting_for_ai"] = False
+    context.user_data["waiting_for_audit"] = False
+    context.user_data["waiting_for_sos"] = False
+    context.user_data["waiting_for_comment_osint"] = False
+    context.user_data["waiting_for_deepfake"] = False
+
+    sub = PREMIUM_SUBS.get(str(user.id)) if user else None
+    now_sec = int(time.time())
+    active_line = ""
+    if sub and sub.get("status") == "active" and sub.get("expires_at", 0) > now_sec:
+        active_line = (
+            f"\n\n{p('CHECK', '✅')} <b>Sizda faol obuna mavjud:</b> "
+            f"<code>{_format_premium_expiry(sub['expires_at'])}</code> gacha (+30 kun qo'shishingiz mumkin)."
+        )
+
+    prompt_text = (
+        f"{p('DIAMOND', '💎')} <b>KIBERIZ PREMIUM (VIP OBUNA)</b>\n\n"
+        f"{p('STAR', '⭐')} <b>Siz rostan ham Kiberiz Premium sotib olmoqchimisiz?</b>\n\n"
+        f"{p('FIRE', '🔥')} <b>Narxi:</b> <code>150 ⭐ Telegram Stars</code> / <b>30 kun (1 oy)</b>\n\n"
+        f"{p('LOCK', '🔐')} <b>Premium orqali nimalar ochiladi:</b>\n"
+        f"• {p('ROBOT', '🤖')} <b>Kiberiz AI (Shaxsiy Agent):</b> Ilova bo'yicha to'liq yordamchi va o'zbekcha AI chat (kuniga 15 ta so'rov)\n"
+        f"• {p('EYES', '👀')} <b>Yashirin ko'rish:</b> Bloklangan va yopiq profillarning rasmi hamda story holatini ko'rish va saqlash\n\n"
+        f"{p('SHIELD', '🛡️')} <i>Ilovaning Arvoh (Ghost) rejimi, Anti-Delete va boshqa barcha funksiyalari mutlaqo bepul!</i>"
+        f"{active_line}"
+    )
+    await context.bot.send_message(
+        chat_id=chat_id,
+        text=prompt_text,
+        parse_mode="HTML",
+        reply_markup=_build_premium_confirm_keyboard()
+    )
+
+async def precheckout_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.pre_checkout_query
+    if not query:
+        return
+    if query.currency != "XTR" or query.total_amount < PREMIUM_PRICE_STARS or not (query.invoice_payload or "").startswith("kiberiz_vip_150_"):
+        await query.answer(ok=False, error_message="To'lov summasi yoki ma'lumotlari noto'g'ri.")
+        return
+    await query.answer(ok=True)
+
+async def successful_payment_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    msg = update.message
+    user = update.effective_user
+    if not msg or not msg.successful_payment or not user:
+        return
+    sp = msg.successful_payment
+    if sp.currency != "XTR" or sp.total_amount < PREMIUM_PRICE_STARS:
+        return
+
+    now_sec = int(time.time())
+    uid_str = str(user.id)
+    prev = PREMIUM_SUBS.get(uid_str, {})
+    base_sec = max(now_sec, int(prev.get("expires_at", 0) or 0)) if prev.get("status") == "active" else now_sec
+    new_exp_sec = base_sec + PREMIUM_DURATION_SECS
+    new_exp_ms = new_exp_sec * 1000
+
+    full_name = f"{user.first_name or ''} {user.last_name or ''}".strip() or "KiberIz User"
+    PREMIUM_SUBS[uid_str] = {
+        "user_id": user.id,
+        "chat_id": update.effective_chat.id,
+        "username": user.username or "",
+        "full_name": full_name,
+        "last_paid_at": now_sec,
+        "expires_at": new_exp_sec,
+        "reminded": False,
+        "status": "active",
+        "charge_id": sp.telegram_payment_charge_id
+    }
+    _save_premium_subs(PREMIUM_SUBS)
+
+    # Immediately persist +30 day VIP into private installers.txt so Android app & restarts stay synced
+    vip_tag = f"VIP_150:{new_exp_ms}"
+    await asyncio.to_thread(sync_vip_to_github_installers, user.id, user.username or "", full_name, vip_tag, "sub_active")
+
+    expiry_readable = _format_premium_expiry(new_exp_sec)
+    success_text = (
+        f"{p('TROPHY', '🎉')} <b>TO'LOV QABUL QILINDI — KIBERIZ PREMIUM FAOLLASHTIRILDI!</b>\n\n"
+        f"{p('STAR', '⭐')} <b>To'landi:</b> <code>{sp.total_amount} Telegram Stars</code>\n"
+        f"{p('TIMER', '⏰')} <b>Amal qilish muddati:</b> <code>30 kun</code> (<b>{expiry_readable}</b> gacha)\n\n"
+        f"{p('CHECK', '✅')} Endi KiberIz ilovasida <b>Kiberiz AI</b> va <b>Yashirin ko'rish</b> funksiyalaridan bemalol foydalanishingiz mumkin!\n"
+        f"{p('LIGHT', '💡')} <i>Ilova ichida «KiberIz Premium» -> «🔄 VIP Holatini Tekshirish» tugmasini bossangiz, obunangiz darhol sinxronlanadi.</i>\n\n"
+        f"{p('INFO', 'ℹ️')} <i>30 kundan keyin xuddi shu kuni bot sizga obunani davom ettirish haqida eslatma yuboradi.</i>"
+    )
+    await msg.reply_text(success_text, parse_mode="HTML", reply_markup=MAIN_KEYBOARD)
+
+async def check_due_premium_renewals(bot_instance):
+    """Checks for subscriptions hitting their 30-day renewal day and asks user whether to continue."""
+    now_sec = int(time.time())
+    changed = False
+    for uid_str, sub in list(PREMIUM_SUBS.items()):
+        if not isinstance(sub, dict):
+            continue
+        if sub.get("status") != "active" or sub.get("reminded"):
+            continue
+        exp_sec = int(sub.get("expires_at", 0) or 0)
+        if exp_sec <= 0 or now_sec < exp_sec:
+            continue
+
+        chat_id = sub.get("chat_id") or sub.get("user_id")
+        if not chat_id:
+            continue
+        sub["reminded"] = True
+        sub["reminded_at"] = now_sec
+        changed = True
+        try:
+            remind_text = (
+                f"{p('TIMER', '⏰')} <b>KIBERIZ PREMIUM (30 KUNLIK MUDDAT TUGADI)</b>\n\n"
+                f"{p('DIAMOND', '💎')} <b>Hurmatli foydalanuvchi!</b> Kiberiz Premium obunangiz bugun o'z nihoyasiga yetdi.\n\n"
+                f"{p('STAR', '⭐')} <b>Yana sotib olishni hohlaysizmi?</b>\n"
+                f"<i>(Keyingi 30 kun uchun narx: 150 ⭐ Telegram Stars)</i>"
+            )
+            await bot_instance.send_message(
+                chat_id=chat_id,
+                text=remind_text,
+                parse_mode="HTML",
+                reply_markup=_build_premium_renew_keyboard()
+            )
+            uid = int(sub.get("user_id") or uid_str)
+            await asyncio.to_thread(
+                sync_vip_to_github_installers,
+                uid,
+                sub.get("username", ""),
+                sub.get("full_name", "KiberIz User"),
+                f"VIP_150:{exp_sec * 1000}",
+                "reminded_day30"
+            )
+        except Exception as e:
+            logging.warning(f"Failed sending 30-day renewal notice to {chat_id}: {e}")
+
+    if changed:
+        _save_premium_subs(PREMIUM_SUBS)
+
+async def premium_renewal_watcher_loop(bot_instance):
+    await asyncio.sleep(5)
+    await asyncio.to_thread(bootstrap_subs_from_github)
+    while True:
+        try:
+            await check_due_premium_renewals(bot_instance)
+        except Exception as e:
+            logging.warning(f"Renewal watcher loop error: {e}")
+        await asyncio.sleep(60)
+
+async def post_init_tasks(application):
+    global _RENEWAL_TASK_STARTED
+    if not _RENEWAL_TASK_STARTED:
+        _RENEWAL_TASK_STARTED = True
+        asyncio.create_task(premium_renewal_watcher_loop(application.bot))
+
 async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await prepare_clean_chat(update, context)
     chat_id = update.effective_chat.id
     user_name = update.effective_user.first_name or "O‘quvchi"
 
-    # Check if this is an Anti-Stalking Consent Request link
+    # Check if this is an Anti-Stalking Consent Request or Premium deep-link
     if context.args and len(context.args) > 0:
         arg = context.args[0]
         if arg.startswith("consent_"):
             req_id = arg.replace("consent_", "").strip()
             await handle_consent_deep_link(update, context, req_id)
+            return
+        if arg.lower() in ("premium", "premium_150", "premium_450", "vip"):
+            await premium_command(update, context)
             return
     
     welcome_text = (
@@ -2298,6 +2702,44 @@ async def quiz_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         context.user_data["waiting_for_ai"] = False
         await query.edit_message_text(
             f"{p('CHECK', '✅')} <b>Amal bekor qilindi.</b> Asosiy menyudan foydalanishingiz mumkin.",
+            parse_mode="HTML"
+        )
+    elif data == "prem_confirm_yes":
+        await query.edit_message_text(
+            f"{p('STAR', '⭐')} <b>150 ⭐ Telegram Stars</b> (30 kun) uchun to'lov oynasi quyida ochildi! {p('DIAMOND', '💎')}",
+            parse_mode="HTML"
+        )
+        await send_premium_stars_invoice(chat_id, context.bot, query.from_user.id, is_renewal=False)
+    elif data == "prem_confirm_no":
+        await query.edit_message_text(
+            f"{p('INFO', 'ℹ️')} <b>Tushunarli!</b> Obuna rasmiylashtirilmadi.\n\n"
+            f"{p('WAVE', '👋')} <i>Xohlagan vaqtingiz «Kiberiz Premium» tugmasini bosib qaytadan ulanishingiz mumkin!</i>",
+            parse_mode="HTML"
+        )
+    elif data == "prem_renew_yes":
+        uid_str = str(query.from_user.id)
+        if uid_str in PREMIUM_SUBS:
+            PREMIUM_SUBS[uid_str]["reminded"] = True
+            _save_premium_subs(PREMIUM_SUBS)
+        await query.edit_message_text(
+            f"{p('STAR', '⭐')} <b>Ajoyib!</b> Yana 30 kun (150 ⭐ Stars) uchun to'lov oynasi quyida ochildi! {p('ROCKET', '🚀')}",
+            parse_mode="HTML"
+        )
+        await send_premium_stars_invoice(chat_id, context.bot, query.from_user.id, is_renewal=True)
+    elif data == "prem_renew_no":
+        uid = query.from_user.id
+        uid_str = str(uid)
+        u = query.from_user
+        full_name = f"{u.first_name or ''} {u.last_name or ''}".strip() or "KiberIz User"
+        if uid_str in PREMIUM_SUBS:
+            PREMIUM_SUBS[uid_str]["status"] = "declined"
+            PREMIUM_SUBS[uid_str]["reminded"] = True
+            _save_premium_subs(PREMIUM_SUBS)
+        await asyncio.to_thread(sync_vip_to_github_installers, uid, u.username or "", full_name, "VIP_REVOKED", "sub_declined")
+        await query.edit_message_text(
+            f"{p('WAVE', '👋')} <b>Foydalanganingiz uchun rahmat!</b>\n\n"
+            f"{p('SHIELD', '🛡️')} <i>KiberIz ilovasining barcha bepul funksiyalari siz uchun ishlashda davom etadi. "
+            f"Istagan paytingiz «Kiberiz Premium» tugmasi orqali yana qo'shilishingiz mumkin.</i> {p('DIAMOND', '💎')}",
             parse_mode="HTML"
         )
 
@@ -4391,6 +4833,9 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         context.user_data["waiting_for_audit"] = False
         await group_shield_command(update, context)
         return
+    elif "Kiberiz Premium" in text or text.lower().startswith("/premium"):
+        await premium_command(update, context)
+        return
 
     words = text.split()
     is_comment_mode = context.user_data.get("waiting_for_comment_osint", False)
@@ -4655,10 +5100,11 @@ def main():
         write_timeout=60.0,
         pool_timeout=60.0,
     )
-    app = ApplicationBuilder().token(BOT_TOKEN).request(request_cfg).build()
+    app = ApplicationBuilder().token(BOT_TOKEN).request(request_cfg).post_init(post_init_tasks).build()
     
     app.add_handler(CommandHandler("start", start_command))
     app.add_handler(CommandHandler("help", start_command))
+    app.add_handler(CommandHandler("premium", premium_command))
     app.add_handler(CommandHandler("sample", sample_command))
     app.add_handler(CommandHandler("checklist", checklist_command))
     app.add_handler(CommandHandler("test", start_quiz))
@@ -4690,7 +5136,9 @@ def main():
     app.add_handler(CommandHandler("group_shield", group_shield_command))
     app.add_handler(CommandHandler("guruh", group_shield_command))
     
+    app.add_handler(PreCheckoutQueryHandler(precheckout_callback))
     app.add_handler(CallbackQueryHandler(quiz_callback))
+    app.add_handler(MessageHandler(filters.SUCCESSFUL_PAYMENT, successful_payment_handler))
     app.add_handler(MessageHandler(filters.StatusUpdate.NEW_CHAT_MEMBERS, new_group_member_handler))
     app.add_handler(
         MessageHandler(
