@@ -494,6 +494,11 @@ def main():
             data = buf.getvalue()
             print(f"🎨 Replaced intro logo {filename} ({w}x{h}) with circular KiberIz-4 shield.")
 
+        elif filename == 'res/YLE.xml':
+            # Patch adaptive background of ic_launcher_ayunothing from white (0x7f060418) to cyberpunk dark (0x7f060088)
+            print(f"🧊 Patching Glacier adaptive icon background in {filename}...")
+            data = data.replace((0x7f060418).to_bytes(4, 'little'), (0x7f060088).to_bytes(4, 'little'))
+
         # 8. Replace launcher icons and adaptive foregrounds
         elif filename in LAUNCHER_ICONS:
             with Image.open(io.BytesIO(data)) as orig:
