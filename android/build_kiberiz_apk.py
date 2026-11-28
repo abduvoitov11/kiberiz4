@@ -20,6 +20,7 @@ DESKTOP_APK = Path(os.environ.get("KIBERIZ_DESKTOP_APK", str(Path.home() / "Desk
 KEYSTORE = ANDROID_DIR / "kiberiz.keystore"
 LOGO_PATH = PROJECT_ROOT / "client/static/kiberiz_logo.png"
 FALCON_LOGO_PATH = PROJECT_ROOT / "assets/kiberiz_falcon_icon.png"
+WOLF_LOGO_PATH = PROJECT_ROOT / "assets/kiberiz_wolf_icon.png"
 CIRCLE_LOGO_PATH = ANDROID_DIR / "res_icons/kiberiz_circle_logo.png"
 ASSET_LOGO_PATH = ANDROID_DIR / "shield_build/assets/kiberiz_logo.png"
 
@@ -52,6 +53,11 @@ INTRO_AYUGRAM_LOGOS = [
     'res/xCh.png',  # hdpi (196x196)
     'res/JSs.png',  # xhdpi (274x274)
     'res/ePh.png',  # xxhdpi (414x414)
+]
+
+# AyuGram Discord (KiberIz Cyber Wolf) foregrounds
+AYUDISCORD_FOREGROUNDS = [
+    'res/blF.webp', 'res/KrP.webp', 'res/9zR.webp', 'res/8eD.webp', 'res/gJq.webp', 'res/ezo.webp', 'res/iUM.webp'
 ]
 
 # Alternative Ayu/Extera launcher icons and foregrounds
@@ -307,6 +313,7 @@ def main():
     logo_img = Image.open(LOGO_PATH).convert('RGBA')
     circle_logo_img = Image.open(CIRCLE_LOGO_PATH).convert('RGBA') if CIRCLE_LOGO_PATH.exists() else logo_img
     falcon_img = Image.open(FALCON_LOGO_PATH).convert('RGBA') if FALCON_LOGO_PATH.exists() else logo_img
+    wolf_img = Image.open(WOLF_LOGO_PATH).convert('RGBA') if WOLF_LOGO_PATH.exists() else logo_img
 
     # Prepare complete Uzbek localization payloads
     uz_bin = build_uzbek_bin()
@@ -459,6 +466,20 @@ def main():
             inner_w = int(w * 0.76)
             inner_h = int(h * 0.76)
             resized = falcon_img.resize((inner_w, inner_h), Image.Resampling.LANCZOS)
+            offset = ((w - inner_w) // 2, (h - inner_h) // 2)
+            fg.paste(resized, offset, resized)
+            buf = io.BytesIO()
+            fmt = 'PNG' if filename.endswith('.png') else 'WEBP'
+            fg.save(buf, format=fmt, quality=95)
+            data = buf.getvalue()
+
+        elif filename in AYUDISCORD_FOREGROUNDS:
+            with Image.open(io.BytesIO(data)) as orig:
+                w, h = orig.size
+            fg = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+            inner_w = int(w * 0.76)
+            inner_h = int(h * 0.76)
+            resized = wolf_img.resize((inner_w, inner_h), Image.Resampling.LANCZOS)
             offset = ((w - inner_w) // 2, (h - inner_h) // 2)
             fg.paste(resized, offset, resized)
             buf = io.BytesIO()
