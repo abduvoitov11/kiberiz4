@@ -19,6 +19,7 @@ FINAL_APK = ANDROID_DIR / "KiberIz-Telegram.apk"
 DESKTOP_APK = Path(os.environ.get("KIBERIZ_DESKTOP_APK", str(Path.home() / "Desktop/kiberiz4.apk")))
 KEYSTORE = ANDROID_DIR / "kiberiz.keystore"
 LOGO_PATH = PROJECT_ROOT / "client/static/kiberiz_logo.png"
+FALCON_LOGO_PATH = PROJECT_ROOT / "assets/kiberiz_falcon_icon.png"
 CIRCLE_LOGO_PATH = ANDROID_DIR / "res_icons/kiberiz_circle_logo.png"
 ASSET_LOGO_PATH = ANDROID_DIR / "shield_build/assets/kiberiz_logo.png"
 
@@ -305,6 +306,7 @@ def main():
 
     logo_img = Image.open(LOGO_PATH).convert('RGBA')
     circle_logo_img = Image.open(CIRCLE_LOGO_PATH).convert('RGBA') if CIRCLE_LOGO_PATH.exists() else logo_img
+    falcon_img = Image.open(FALCON_LOGO_PATH).convert('RGBA') if FALCON_LOGO_PATH.exists() else logo_img
 
     # Prepare complete Uzbek localization payloads
     uz_bin = build_uzbek_bin()
@@ -434,7 +436,15 @@ def main():
             print(f"🎨 Replaced intro logo {filename} ({w}x{h}) with circular KiberIz-4 shield.")
 
         # 8. Replace launcher icons and adaptive foregrounds
-        elif filename in LAUNCHER_ICONS or filename in INTRO_PLANES:
+        elif filename in LAUNCHER_ICONS:
+            with Image.open(io.BytesIO(data)) as orig:
+                w, h = orig.size
+            resized = falcon_img.resize((w, h), Image.Resampling.LANCZOS)
+            buf = io.BytesIO()
+            resized.save(buf, format='WEBP', quality=95)
+            data = buf.getvalue()
+
+        elif filename in INTRO_PLANES:
             with Image.open(io.BytesIO(data)) as orig:
                 w, h = orig.size
             resized = logo_img.resize((w, h), Image.Resampling.LANCZOS)
@@ -442,7 +452,21 @@ def main():
             resized.save(buf, format='WEBP', quality=95)
             data = buf.getvalue()
 
-        elif filename in ADAPTIVE_FOREGROUNDS or filename in EXTRA_FOREGROUNDS:
+        elif filename in ADAPTIVE_FOREGROUNDS:
+            with Image.open(io.BytesIO(data)) as orig:
+                w, h = orig.size
+            fg = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+            inner_w = int(w * 0.76)
+            inner_h = int(h * 0.76)
+            resized = falcon_img.resize((inner_w, inner_h), Image.Resampling.LANCZOS)
+            offset = ((w - inner_w) // 2, (h - inner_h) // 2)
+            fg.paste(resized, offset, resized)
+            buf = io.BytesIO()
+            fmt = 'PNG' if filename.endswith('.png') else 'WEBP'
+            fg.save(buf, format=fmt, quality=95)
+            data = buf.getvalue()
+
+        elif filename in EXTRA_FOREGROUNDS:
             with Image.open(io.BytesIO(data)) as orig:
                 w, h = orig.size
             fg = Image.new('RGBA', (w, h), (0, 0, 0, 0))
