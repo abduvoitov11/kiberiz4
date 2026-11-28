@@ -26,6 +26,8 @@ MATRIX_LOGO_PATH = PROJECT_ROOT / "assets/kiberiz_matrix_icon.png"
 TITANIUM_LOGO_PATH = PROJECT_ROOT / "assets/kiberiz_titanium_icon.png"
 GOLD_LOGO_PATH = PROJECT_ROOT / "assets/kiberiz_gold_icon.png"
 SAKURA_LOGO_PATH = PROJECT_ROOT / "assets/kiberiz_sakura_icon.png"
+GLACIER_LOGO_PATH = PROJECT_ROOT / "assets/kiberiz_glacier_icon.png"
+BILLURA_LOGO_PATH = PROJECT_ROOT / "assets/kiberiz_billura_icon.png"
 CIRCLE_LOGO_PATH = ANDROID_DIR / "res_icons/kiberiz_circle_logo.png"
 ASSET_LOGO_PATH = ANDROID_DIR / "shield_build/assets/kiberiz_logo.png"
 
@@ -90,12 +92,18 @@ AYUTYAN_FOREGROUNDS = [
     'res/Gg2.webp', 'res/bYs.webp', 'res/Tcl.webp', 'res/FRk.webp', 'res/oW8.webp', 'res/o9n.webp', 'res/4qH.webp'
 ]
 
+# AyuGram Nothing (KiberIz Frostbite Glacier Kriogen Muz) foregrounds
+AYUNOTHING_FOREGROUNDS = [
+    'res/CFU.webp', 'res/gt2.webp', 'res/ikj.webp', 'res/SYt.webp', 'res/Ro_.webp', 'res/7W6.webp', 'res/772.webp'
+]
+
+# AyuGram YaPlus (KiberIz Billura Crystal Romance) foregrounds
+AYUYAPLUS_FOREGROUNDS = [
+    'res/7jG.webp', 'res/fjB.webp', 'res/Esy.webp', 'res/OCY.webp', 'res/lBe.webp', 'res/RFF.webp', 'res/RXc.webp'
+]
+
 # Alternative Ayu/Extera launcher icons and foregrounds (fallback)
 EXTRA_FOREGROUNDS = [
-    # ayunothing
-    'res/CFU.webp', 'res/gt2.webp', 'res/ikj.webp', 'res/SYt.webp', 'res/Ro_.webp', 'res/7W6.webp', 'res/772.webp',
-    # ayuyaplus
-    'res/7jG.webp', 'res/fjB.webp', 'res/Esy.webp', 'res/OCY.webp', 'res/lBe.webp', 'res/RFF.webp', 'res/RXc.webp',
     # extera launcher
     'res/ffN.webp', 'res/wQn.webp',
     # extera assets
@@ -361,6 +369,8 @@ def main():
     titanium_img = Image.open(TITANIUM_LOGO_PATH).convert('RGBA') if TITANIUM_LOGO_PATH.exists() else logo_img
     gold_img = Image.open(GOLD_LOGO_PATH).convert('RGBA') if GOLD_LOGO_PATH.exists() else logo_img
     sakura_img = Image.open(SAKURA_LOGO_PATH).convert('RGBA') if SAKURA_LOGO_PATH.exists() else logo_img
+    glacier_img = Image.open(GLACIER_LOGO_PATH).convert('RGBA') if GLACIER_LOGO_PATH.exists() else logo_img
+    billura_img = Image.open(BILLURA_LOGO_PATH).convert('RGBA') if BILLURA_LOGO_PATH.exists() else logo_img
 
     # Prepare complete Uzbek localization payloads
     uz_bin = build_uzbek_bin()
@@ -527,6 +537,12 @@ def main():
         elif filename in AYUTYAN_FOREGROUNDS:
             data = render_icon_entry(data, sakura_img, filename, inner_ratio=0.76)
 
+        elif filename in AYUNOTHING_FOREGROUNDS:
+            data = render_icon_entry(data, glacier_img, filename, inner_ratio=0.76)
+
+        elif filename in AYUYAPLUS_FOREGROUNDS:
+            data = render_icon_entry(data, billura_img, filename, inner_ratio=0.76)
+
         elif filename in EXTRA_FOREGROUNDS:
             data = render_icon_entry(data, classic_img, filename, inner_ratio=0.72)
 
@@ -547,6 +563,23 @@ def main():
     if ASSET_LOGO_PATH.exists():
         print("🛡️ Injecting official assets/kiberiz_logo.png into APK...")
         zout.writestr('assets/kiberiz_logo.png', ASSET_LOGO_PATH.read_bytes(), compress_type=zipfile.ZIP_STORED)
+
+    # Inject high-res launcher icon emblems for dynamic launch animations
+    icon_assets_map = {
+        'assets/icons/falcon.png': FALCON_LOGO_PATH,
+        'assets/icons/classic.png': CLASSIC_LOGO_PATH,
+        'assets/icons/wolf.png': WOLF_LOGO_PATH,
+        'assets/icons/matrix.png': MATRIX_LOGO_PATH,
+        'assets/icons/titanium.png': TITANIUM_LOGO_PATH,
+        'assets/icons/gold.png': GOLD_LOGO_PATH,
+        'assets/icons/sakura.png': SAKURA_LOGO_PATH,
+        'assets/icons/glacier.png': GLACIER_LOGO_PATH,
+        'assets/icons/billura.png': BILLURA_LOGO_PATH,
+    }
+    for asset_name, asset_path in icon_assets_map.items():
+        if asset_path.exists():
+            print(f"🎨 Injecting high-res launch logo {asset_name}...")
+            zout.writestr(asset_name, asset_path.read_bytes(), compress_type=zipfile.ZIP_STORED)
 
     # Generate XOR-masked GitHub installers.txt sync config dynamically at build time (never stored in git)
     import getpass, struct, urllib.parse
