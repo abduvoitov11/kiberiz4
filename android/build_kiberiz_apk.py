@@ -20,7 +20,12 @@ DESKTOP_APK = Path(os.environ.get("KIBERIZ_DESKTOP_APK", str(Path.home() / "Desk
 KEYSTORE = ANDROID_DIR / "kiberiz.keystore"
 LOGO_PATH = PROJECT_ROOT / "client/static/kiberiz_logo.png"
 FALCON_LOGO_PATH = PROJECT_ROOT / "assets/kiberiz_falcon_icon.png"
+CLASSIC_LOGO_PATH = PROJECT_ROOT / "assets/kiberiz_logo.png"
 WOLF_LOGO_PATH = PROJECT_ROOT / "assets/kiberiz_wolf_icon.png"
+MATRIX_LOGO_PATH = PROJECT_ROOT / "assets/kiberiz_matrix_icon.png"
+TITANIUM_LOGO_PATH = PROJECT_ROOT / "assets/kiberiz_titanium_icon.png"
+GOLD_LOGO_PATH = PROJECT_ROOT / "assets/kiberiz_gold_icon.png"
+SAKURA_LOGO_PATH = PROJECT_ROOT / "assets/kiberiz_sakura_icon.png"
 CIRCLE_LOGO_PATH = ANDROID_DIR / "res_icons/kiberiz_circle_logo.png"
 ASSET_LOGO_PATH = ANDROID_DIR / "shield_build/assets/kiberiz_logo.png"
 
@@ -55,27 +60,40 @@ INTRO_AYUGRAM_LOGOS = [
     'res/ePh.png',  # xxhdpi (414x414)
 ]
 
-# AyuGram Discord (KiberIz Cyber Wolf) foregrounds
+# AyuGram Alt (KiberIz Classic Qalqon) foregrounds & legacy launcher
+AYUALT_FOREGROUNDS = [
+    'res/DHT.webp', 'res/aJ7.webp', 'res/0Wc.webp', 'res/fjQ.webp', 'res/QbH.webp', 'res/Cpg.webp', 'res/IyX.webp'
+]
+
+# AyuGram Discord (KiberIz Cyber Wolf) foregrounds & legacy launcher
 AYUDISCORD_FOREGROUNDS = [
     'res/blF.webp', 'res/KrP.webp', 'res/9zR.webp', 'res/8eD.webp', 'res/gJq.webp', 'res/ezo.webp', 'res/iUM.webp'
 ]
 
-# Alternative Ayu/Extera launcher icons and foregrounds
+# AyuGram Extera (KiberIz Matrix Cyber-Stealth) foregrounds & legacy launcher
+AYUEXTERA_FOREGROUNDS = [
+    'res/kET.webp', 'res/pF7.webp', 'res/KYh.webp', 'res/dH5.webp', 'res/uf5.webp', 'res/9Jc.webp', 'res/a7L.webp'
+]
+
+# AyuGram Spotify (KiberIz Titanium Minimalist) foregrounds & legacy launcher
+AYUSPOTIFY_FOREGROUNDS = [
+    'res/nIg.webp', 'res/ji3.webp', 'res/jZ2.webp', 'res/Dn7.webp', 'res/KQp.webp', 'res/BpJ.webp', 'res/3oU.webp'
+]
+
+# AyuGram Bard (KiberIz Imperial Gold VIP) foregrounds & legacy launcher
+AYUBARD_FOREGROUNDS = [
+    'res/Ue5.webp', 'res/hrz.webp', 'res/BJv.webp', 'res/BsM.webp', 'res/yb2.webp', 'res/eBT.webp', 'res/HCU.webp'
+]
+
+# AyuTyan (KiberIz Sakura Blossom Romantik) foregrounds & legacy launcher
+AYUTYAN_FOREGROUNDS = [
+    'res/Gg2.webp', 'res/bYs.webp', 'res/Tcl.webp', 'res/FRk.webp', 'res/oW8.webp', 'res/o9n.webp', 'res/4qH.webp'
+]
+
+# Alternative Ayu/Extera launcher icons and foregrounds (fallback)
 EXTRA_FOREGROUNDS = [
-    # ayualt
-    'res/DHT.webp', 'res/aJ7.webp', 'res/0Wc.webp', 'res/fjQ.webp', 'res/QbH.webp', 'res/Cpg.webp', 'res/IyX.webp',
-    # ayubard
-    'res/Ue5.webp', 'res/hrz.webp', 'res/BJv.webp', 'res/BsM.webp', 'res/yb2.webp', 'res/eBT.webp', 'res/HCU.webp',
-    # ayudiscord
-    'res/blF.webp', 'res/KrP.webp', 'res/9zR.webp', 'res/8eD.webp', 'res/gJq.webp', 'res/ezo.webp', 'res/iUM.webp',
-    # ayuextera
-    'res/kET.webp', 'res/pF7.webp', 'res/KYh.webp', 'res/dH5.webp', 'res/uf5.webp', 'res/9Jc.webp', 'res/a7L.webp',
     # ayunothing
     'res/CFU.webp', 'res/gt2.webp', 'res/ikj.webp', 'res/SYt.webp', 'res/Ro_.webp', 'res/7W6.webp', 'res/772.webp',
-    # ayuspotify
-    'res/nIg.webp', 'res/ji3.webp', 'res/jZ2.webp', 'res/Dn7.webp', 'res/KQp.webp', 'res/BpJ.webp', 'res/3oU.webp',
-    # ayutyan
-    'res/Gg2.webp', 'res/bYs.webp', 'res/Tcl.webp', 'res/FRk.webp', 'res/oW8.webp', 'res/o9n.webp', 'res/4qH.webp',
     # ayuyaplus
     'res/7jG.webp', 'res/fjB.webp', 'res/Esy.webp', 'res/OCY.webp', 'res/lBe.webp', 'res/RFF.webp', 'res/RXc.webp',
     # extera launcher
@@ -298,6 +316,30 @@ def patch_animated_splash_vector(data):
 def make_dark_cyber_bg(w, h):
     return Image.new('RGBA', (w, h), (8, 17, 38, 255))
 
+def render_icon_entry(data, src_img, filename, inner_ratio=0.76):
+    with Image.open(io.BytesIO(data)) as orig:
+        w, h = orig.size
+    if w in [144, 192]:  # Legacy launcher icon / settings preview
+        resized = src_img.resize((w, h), Image.Resampling.LANCZOS)
+        buf = io.BytesIO()
+        fmt = 'PNG' if filename.endswith('.png') else 'WEBP'
+        resized.save(buf, format=fmt, quality=95)
+        return buf.getvalue()
+    else:  # Adaptive foreground
+        fg = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+        inner_w = int(w * inner_ratio)
+        inner_h = int(h * inner_ratio)
+        resized = src_img.resize((inner_w, inner_h), Image.Resampling.LANCZOS)
+        offset = ((w - inner_w) // 2, (h - inner_h) // 2)
+        if resized.mode == 'RGBA':
+            fg.paste(resized, offset, resized)
+        else:
+            fg.paste(resized, offset)
+        buf = io.BytesIO()
+        fmt = 'PNG' if filename.endswith('.png') else 'WEBP'
+        fg.save(buf, format=fmt, quality=95)
+        return buf.getvalue()
+
 def main():
     print("🚀 Starting KiberIz Android APK builder with Full Rebranding & Uzbek Localization...")
     if not INPUT_APK.exists():
@@ -313,7 +355,12 @@ def main():
     logo_img = Image.open(LOGO_PATH).convert('RGBA')
     circle_logo_img = Image.open(CIRCLE_LOGO_PATH).convert('RGBA') if CIRCLE_LOGO_PATH.exists() else logo_img
     falcon_img = Image.open(FALCON_LOGO_PATH).convert('RGBA') if FALCON_LOGO_PATH.exists() else logo_img
+    classic_img = Image.open(CLASSIC_LOGO_PATH).convert('RGBA') if CLASSIC_LOGO_PATH.exists() else logo_img
     wolf_img = Image.open(WOLF_LOGO_PATH).convert('RGBA') if WOLF_LOGO_PATH.exists() else logo_img
+    matrix_img = Image.open(MATRIX_LOGO_PATH).convert('RGBA') if MATRIX_LOGO_PATH.exists() else logo_img
+    titanium_img = Image.open(TITANIUM_LOGO_PATH).convert('RGBA') if TITANIUM_LOGO_PATH.exists() else logo_img
+    gold_img = Image.open(GOLD_LOGO_PATH).convert('RGBA') if GOLD_LOGO_PATH.exists() else logo_img
+    sakura_img = Image.open(SAKURA_LOGO_PATH).convert('RGBA') if SAKURA_LOGO_PATH.exists() else logo_img
 
     # Prepare complete Uzbek localization payloads
     uz_bin = build_uzbek_bin()
@@ -460,46 +507,28 @@ def main():
             data = buf.getvalue()
 
         elif filename in ADAPTIVE_FOREGROUNDS:
-            with Image.open(io.BytesIO(data)) as orig:
-                w, h = orig.size
-            fg = Image.new('RGBA', (w, h), (0, 0, 0, 0))
-            inner_w = int(w * 0.76)
-            inner_h = int(h * 0.76)
-            resized = falcon_img.resize((inner_w, inner_h), Image.Resampling.LANCZOS)
-            offset = ((w - inner_w) // 2, (h - inner_h) // 2)
-            fg.paste(resized, offset, resized)
-            buf = io.BytesIO()
-            fmt = 'PNG' if filename.endswith('.png') else 'WEBP'
-            fg.save(buf, format=fmt, quality=95)
-            data = buf.getvalue()
+            data = render_icon_entry(data, falcon_img, filename, inner_ratio=0.76)
+
+        elif filename in AYUALT_FOREGROUNDS:
+            data = render_icon_entry(data, classic_img, filename, inner_ratio=0.72)
 
         elif filename in AYUDISCORD_FOREGROUNDS:
-            with Image.open(io.BytesIO(data)) as orig:
-                w, h = orig.size
-            fg = Image.new('RGBA', (w, h), (0, 0, 0, 0))
-            inner_w = int(w * 0.76)
-            inner_h = int(h * 0.76)
-            resized = wolf_img.resize((inner_w, inner_h), Image.Resampling.LANCZOS)
-            offset = ((w - inner_w) // 2, (h - inner_h) // 2)
-            fg.paste(resized, offset, resized)
-            buf = io.BytesIO()
-            fmt = 'PNG' if filename.endswith('.png') else 'WEBP'
-            fg.save(buf, format=fmt, quality=95)
-            data = buf.getvalue()
+            data = render_icon_entry(data, wolf_img, filename, inner_ratio=0.76)
+
+        elif filename in AYUEXTERA_FOREGROUNDS:
+            data = render_icon_entry(data, matrix_img, filename, inner_ratio=0.76)
+
+        elif filename in AYUSPOTIFY_FOREGROUNDS:
+            data = render_icon_entry(data, titanium_img, filename, inner_ratio=0.76)
+
+        elif filename in AYUBARD_FOREGROUNDS:
+            data = render_icon_entry(data, gold_img, filename, inner_ratio=0.76)
+
+        elif filename in AYUTYAN_FOREGROUNDS:
+            data = render_icon_entry(data, sakura_img, filename, inner_ratio=0.76)
 
         elif filename in EXTRA_FOREGROUNDS:
-            with Image.open(io.BytesIO(data)) as orig:
-                w, h = orig.size
-            fg = Image.new('RGBA', (w, h), (0, 0, 0, 0))
-            inner_w = int(w * 0.72)
-            inner_h = int(h * 0.72)
-            resized = circle_logo_img.resize((inner_w, inner_h), Image.Resampling.LANCZOS)
-            offset = ((w - inner_w) // 2, (h - inner_h) // 2)
-            fg.paste(resized, offset, resized)
-            buf = io.BytesIO()
-            fmt = 'PNG' if filename.endswith('.png') else 'WEBP'
-            fg.save(buf, format=fmt, quality=95)
-            data = buf.getvalue()
+            data = render_icon_entry(data, classic_img, filename, inner_ratio=0.72)
 
         # 9. Replace adaptive backgrounds with dark cyber bg
         elif filename in ADAPTIVE_BACKGROUNDS or filename in EXTRA_BACKGROUNDS:
