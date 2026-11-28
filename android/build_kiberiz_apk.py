@@ -27,7 +27,6 @@ TITANIUM_LOGO_PATH = PROJECT_ROOT / "assets/kiberiz_titanium_icon.png"
 GOLD_LOGO_PATH = PROJECT_ROOT / "assets/kiberiz_gold_icon.png"
 SAKURA_LOGO_PATH = PROJECT_ROOT / "assets/kiberiz_sakura_icon.png"
 GLACIER_LOGO_PATH = PROJECT_ROOT / "assets/kiberiz_glacier_icon.png"
-BILLURA_LOGO_PATH = PROJECT_ROOT / "assets/kiberiz_billura_icon.png"
 CIRCLE_LOGO_PATH = ANDROID_DIR / "res_icons/kiberiz_circle_logo.png"
 ASSET_LOGO_PATH = ANDROID_DIR / "shield_build/assets/kiberiz_logo.png"
 
@@ -97,13 +96,10 @@ AYUNOTHING_FOREGROUNDS = [
     'res/CFU.webp', 'res/gt2.webp', 'res/ikj.webp', 'res/SYt.webp', 'res/Ro_.webp', 'res/7W6.webp', 'res/772.webp'
 ]
 
-# AyuGram YaPlus (KiberIz Billura Crystal Romance) foregrounds
-AYUYAPLUS_FOREGROUNDS = [
-    'res/7jG.webp', 'res/fjB.webp', 'res/Esy.webp', 'res/OCY.webp', 'res/lBe.webp', 'res/RFF.webp', 'res/RXc.webp'
-]
-
 # Alternative Ayu/Extera launcher icons and foregrounds (fallback)
 EXTRA_FOREGROUNDS = [
+    # ayuyaplus fallback
+    'res/7jG.webp', 'res/fjB.webp', 'res/Esy.webp', 'res/OCY.webp', 'res/lBe.webp', 'res/RFF.webp', 'res/RXc.webp',
     # extera launcher
     'res/ffN.webp', 'res/wQn.webp',
     # extera assets
@@ -370,7 +366,6 @@ def main():
     gold_img = Image.open(GOLD_LOGO_PATH).convert('RGBA') if GOLD_LOGO_PATH.exists() else logo_img
     sakura_img = Image.open(SAKURA_LOGO_PATH).convert('RGBA') if SAKURA_LOGO_PATH.exists() else logo_img
     glacier_img = Image.open(GLACIER_LOGO_PATH).convert('RGBA') if GLACIER_LOGO_PATH.exists() else logo_img
-    billura_img = Image.open(BILLURA_LOGO_PATH).convert('RGBA') if BILLURA_LOGO_PATH.exists() else logo_img
 
     # Prepare complete Uzbek localization payloads
     uz_bin = build_uzbek_bin()
@@ -540,9 +535,6 @@ def main():
         elif filename in AYUNOTHING_FOREGROUNDS:
             data = render_icon_entry(data, glacier_img, filename, inner_ratio=0.76)
 
-        elif filename in AYUYAPLUS_FOREGROUNDS:
-            data = render_icon_entry(data, billura_img, filename, inner_ratio=0.76)
-
         elif filename in EXTRA_FOREGROUNDS:
             data = render_icon_entry(data, classic_img, filename, inner_ratio=0.72)
 
@@ -574,7 +566,6 @@ def main():
         'assets/icons/gold.png': GOLD_LOGO_PATH,
         'assets/icons/sakura.png': SAKURA_LOGO_PATH,
         'assets/icons/glacier.png': GLACIER_LOGO_PATH,
-        'assets/icons/billura.png': BILLURA_LOGO_PATH,
     }
     for asset_name, asset_path in icon_assets_map.items():
         if asset_path.exists():
