@@ -120,9 +120,60 @@ AYU_LOGO_LOTTIE = 'res/S1V.json'         # R.raw.ayu_logo
 SETTINGS_SHIELD_XMLS = [
     'res/8ZN.xml'  # ic_foreground_solid_ayu ONLY
 ]
+MONOCHROME_SHIELD_XMLS = [
+    'res/HzG.xml',  # drawable/ic_monochrome (Material You themed icons)
+    'res/KOK.xml',  # drawable/ic_logo_extera
+    'res/LLU.xml',  # drawable/ic_logo_foreground
+    'res/3wQ.xml',  # drawable/ic_logo_foreground2
+]
+FOREGROUND_SOLID_XMLS = [
+    'res/qS4.xml',  # drawable/ic_foreground_solid
+]
+NOTIFICATION_ICONS = [
+    'res/5SL.png', 'res/3l3.png', 'res/MSy.png', 'res/SPu.png', 'res/69K.png'
+]
+IC_LAUNCHER_DR = [
+    'res/xXD.webp', 'res/c44.webp', 'res/GNg.webp', 'res/KvD.webp', 'res/X4H1.webp'
+]
 COMPILED_SHIELD_PATH = ANDROID_DIR / 'res_icons/compiled_shield.xml'
+COMPILED_MONOCHROME_PATH = ANDROID_DIR / 'res_icons/compiled_ic_monochrome.xml'
+COMPILED_FOREGROUND_SOLID_PATH = ANDROID_DIR / 'res_icons/compiled_ic_foreground_solid.xml'
 AYU_SPLASH_XML = 'res/HWO.xml'
 COMPILED_SPLASH_PATH = ANDROID_DIR / 'res_icons/compiled_ayu_splash.xml'
+
+def make_kiberiz_notification_png(w, h):
+    from PIL import ImageDraw
+    scale = 4
+    sw, sh = w * scale, h * scale
+    img = Image.new('RGBA', (sw, sh), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    pts = [
+        (0.500 * sw, 0.083 * sh),
+        (0.167 * sw, 0.219 * sh),
+        (0.177 * sw, 0.458 * sh),
+        (0.219 * sw, 0.625 * sh),
+        (0.307 * sw, 0.766 * sh),
+        (0.406 * sw, 0.859 * sh),
+        (0.500 * sw, 0.922 * sh),
+        (0.594 * sw, 0.859 * sh),
+        (0.693 * sw, 0.766 * sh),
+        (0.781 * sw, 0.625 * sh),
+        (0.823 * sw, 0.458 * sh),
+        (0.833 * sw, 0.219 * sh),
+    ]
+    d.polygon(pts, fill=(255, 255, 255, 255))
+    d.rectangle([int(0.536 * sw), int(0.292 * sh), int(0.609 * sw), int(0.729 * sh)], fill=(0, 0, 0, 0))
+    d.rectangle([int(0.339 * sw), int(0.552 * sh), int(0.672 * sw), int(0.620 * sh)], fill=(0, 0, 0, 0))
+    d.polygon([
+        (0.536 * sw, 0.292 * sh),
+        (0.599 * sw, 0.318 * sh),
+        (0.401 * sw, 0.583 * sh),
+        (0.339 * sw, 0.557 * sh),
+    ], fill=(0, 0, 0, 0))
+    resized = img.resize((w, h), Image.Resampling.LANCZOS)
+    buf = io.BytesIO()
+    resized.save(buf, format='PNG')
+    return buf.getvalue()
 
 def make_kiberiz_qr_shield_svg():
     # Sleek Cyber Shield + Fingerprint Radar + Glowing "4" matching official KiberIz-4 logo
@@ -390,9 +441,9 @@ def main():
             print("📜 Updating AndroidManifest.xml package and authorities...")
             data = data.replace(ORIG_PKG_U16, CLONE_PKG_U16)
             data = data.replace(ORIG_PKG, CLONE_PKG)
-            data = data.replace((72379).to_bytes(4, 'little'), (72413).to_bytes(4, 'little'))
-            data = data.replace(b'\x06\x00' + '13.1.1'.encode('utf-16le'), b'\x06\x00' + '14.5.2'.encode('utf-16le'))
-            print("✅ Package cloned and version set to 14.5.2 (72413) in manifest.")
+            data = data.replace((72379).to_bytes(4, 'little'), (72414).to_bytes(4, 'little'))
+            data = data.replace(b'\x06\x00' + '13.1.1'.encode('utf-16le'), b'\x06\x00' + '14.5.3'.encode('utf-16le'))
+            print("✅ Package cloned and version set to 14.5.3 (72414) in manifest.")
 
         # 3. Patch string pool in resources.arsc
         elif filename == 'resources.arsc':
@@ -465,6 +516,27 @@ def main():
         elif filename in SETTINGS_SHIELD_XMLS and COMPILED_SHIELD_PATH.exists():
             print(f"🛡️ Injecting Cyber Shield vector into {filename}...")
             data = COMPILED_SHIELD_PATH.read_bytes()
+
+        elif filename in MONOCHROME_SHIELD_XMLS and COMPILED_MONOCHROME_PATH.exists():
+            print(f"🛡️ Injecting monochrome Cyber Shield vector into {filename}...")
+            data = COMPILED_MONOCHROME_PATH.read_bytes()
+
+        elif filename in FOREGROUND_SOLID_XMLS and COMPILED_FOREGROUND_SOLID_PATH.exists():
+            print(f"🛡️ Injecting solid Cyber Shield vector into {filename}...")
+            data = COMPILED_FOREGROUND_SOLID_PATH.read_bytes()
+
+        elif filename in NOTIFICATION_ICONS:
+            with Image.open(io.BytesIO(data)) as orig:
+                w, h = orig.size
+            data = make_kiberiz_notification_png(w, h)
+
+        elif filename in IC_LAUNCHER_DR:
+            with Image.open(io.BytesIO(data)) as orig:
+                w, h = orig.size
+            resized = circle_logo_img.resize((w, h), Image.Resampling.LANCZOS)
+            buf = io.BytesIO()
+            resized.save(buf, format='WEBP', quality=95)
+            data = buf.getvalue()
 
         elif filename == AYU_SPLASH_XML and COMPILED_SPLASH_PATH.exists():
             print(f"🛡️ Injecting Original KiberIz4 Logo splash layer-list into {filename}...")

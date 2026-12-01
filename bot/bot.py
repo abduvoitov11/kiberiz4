@@ -2190,7 +2190,7 @@ async def premium_renewal_watcher_loop(bot_instance):
 # 📱 KIBERIZ APP (LATEST APK AUTO-SYNC & DELIVERY)
 # ==========================================
 VERSION_JSON_URL = "https://raw.githubusercontent.com/abduvoitov11/kiberiz-releases/main/version.json"
-DEFAULT_APK_DOWNLOAD_URL = "https://github.com/abduvoitov11/kiberiz-releases/releases/download/v14.0.0/kiberiz4.apk"
+DEFAULT_APK_DOWNLOAD_URL = "https://github.com/abduvoitov11/kiberiz-releases/releases/download/v14.5.3/kiberiz4.apk"
 APK_CACHE_FILE = os.path.join(BASE_DIR, "data", "apk_cache.json")
 APK_LOCAL_TMP_PATH = os.path.join(tempfile.gettempdir(), "kiberiz4_latest.apk")
 APK_WORKSPACE_CANDIDATE = os.path.join(os.path.dirname(BASE_DIR), "android", "kiberiz4.apk")
@@ -2246,8 +2246,8 @@ def fetch_latest_apk_meta(force: bool = False) -> dict:
         return dict(disk_cache["meta"])
 
     return {
-        "version_name": "14.1.9",
-        "version_code": 72407,
+        "version_name": "14.5.3",
+        "version_code": 72414,
         "download_url": DEFAULT_APK_DOWNLOAD_URL,
         "changelog": "KiberIz rasmiy xavfsiz Telegram ilovasi",
         "sha256": "",
