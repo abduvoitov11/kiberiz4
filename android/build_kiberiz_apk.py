@@ -139,37 +139,85 @@ COMPILED_SHIELD_PATH = ANDROID_DIR / 'res_icons/compiled_shield.xml'
 COMPILED_MONOCHROME_PATH = ANDROID_DIR / 'res_icons/compiled_ic_monochrome.xml'
 COMPILED_FOREGROUND_SOLID_PATH = ANDROID_DIR / 'res_icons/compiled_ic_foreground_solid.xml'
 AYU_SPLASH_XML = 'res/HWO.xml'
+AYUTYAN_ADAPTIVE_XML = 'res/_T-.xml'
 COMPILED_SPLASH_PATH = ANDROID_DIR / 'res_icons/compiled_ayu_splash.xml'
+COMPILED_AYUTYAN_ADAPTIVE_PATH = ANDROID_DIR / 'res_icons/compiled_ayutyan_adaptive.xml'
+
+# Per-icon normalized crop & adaptive framing so the main emblem fills the safe zone dead-center
+ICON_FRAME_SPECS = {
+    'classic':  {'adaptive_crop': (0.105, 0.095, 0.885, 0.875), 'asset_crop': (0.085, 0.075, 0.905, 0.895), 'fg_scale': 0.72},
+    'falcon':   {'adaptive_crop': (0.165, 0.165, 0.835, 0.835), 'asset_crop': (0.155, 0.155, 0.845, 0.845), 'fg_scale': 0.69},
+    'wolf':     {'adaptive_crop': (0.150, 0.145, 0.850, 0.845), 'asset_crop': (0.140, 0.135, 0.860, 0.855), 'fg_scale': 0.70},
+    'matrix':   {'adaptive_crop': (0.160, 0.155, 0.840, 0.835), 'asset_crop': (0.135, 0.135, 0.865, 0.865), 'fg_scale': 0.70},
+    'titanium': {'adaptive_crop': (0.240, 0.235, 0.760, 0.755), 'asset_crop': (0.220, 0.215, 0.780, 0.775), 'fg_scale': 0.68},
+    'gold':     {'adaptive_crop': (0.080, 0.072, 0.920, 0.912), 'asset_crop': (0.080, 0.072, 0.920, 0.912), 'fg_scale': 0.69},
+    'sakura':   {'adaptive_crop': (0.155, 0.155, 0.845, 0.845), 'asset_crop': (0.145, 0.145, 0.855, 0.855), 'fg_scale': 0.70},
+    'glacier':  {'adaptive_crop': (0.045, 0.025, 0.945, 0.925), 'asset_crop': (0.035, 0.015, 0.955, 0.935), 'fg_scale': 0.70},
+}
+
+def crop_norm_image(im, box):
+    w, h = im.size
+    return im.crop((int(w * box[0]), int(h * box[1]), int(w * box[2]), int(h * box[3])))
+
+def sample_perimeter_rgb(im):
+    import numpy as np
+    arr = np.array(im.convert('RGB'))
+    h, w, _ = arr.shape
+    yy, xx = np.ogrid[:h, :w]
+    cx, cy = w / 2.0, h / 2.0
+    r = np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2) / (min(w, h) / 2.0)
+    ring = arr[(r >= 0.86) & (r <= 0.98)]
+    if len(ring) == 0:
+        ring = arr[:8, :, :].reshape(-1, 3)
+    med = np.median(ring, axis=0)
+    return tuple(int(v) for v in med)
 
 def make_kiberiz_notification_png(w, h):
     from PIL import ImageDraw
-    scale = 4
+    scale = 8
     sw, sh = w * scale, h * scale
-    img = Image.new('RGBA', (sw, sh), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    pts = [
-        (0.500 * sw, 0.083 * sh),
-        (0.167 * sw, 0.219 * sh),
-        (0.177 * sw, 0.458 * sh),
-        (0.219 * sw, 0.625 * sh),
-        (0.307 * sw, 0.766 * sh),
-        (0.406 * sw, 0.859 * sh),
-        (0.500 * sw, 0.922 * sh),
-        (0.594 * sw, 0.859 * sh),
-        (0.693 * sw, 0.766 * sh),
-        (0.781 * sw, 0.625 * sh),
-        (0.823 * sw, 0.458 * sh),
-        (0.833 * sw, 0.219 * sh),
+    mask = Image.new('L', (sw, sh), 0)
+    d = ImageDraw.Draw(mask)
+
+    def bezier(p0, p1, p2, p3, steps=20):
+        pts = []
+        for i in range(steps + 1):
+            t = i / steps
+            u = 1.0 - t
+            x = (u**3)*p0[0] + 3*(u**2)*t*p1[0] + 3*u*(t**2)*p2[0] + (t**3)*p3[0]
+            y = (u**3)*p0[1] + 3*(u**2)*t*p1[1] + 3*u*(t**2)*p2[1] + (t**3)*p3[1]
+            pts.append((x * sw, y * sh))
+        return pts
+
+    shield_pts = (
+        [(0.500 * sw, 0.100 * sh), (0.170 * sw, 0.228 * sh)]
+        + bezier((0.170, 0.228), (0.170, 0.578), (0.316, 0.785), (0.500, 0.900), 20)
+        + bezier((0.500, 0.900), (0.684, 0.785), (0.830, 0.578), (0.830, 0.228), 20)
+    )
+    d.polygon(shield_pts, fill=255)
+    four_outer = [
+        (0.525 * sw, 0.265 * sh),
+        (0.340 * sw, 0.540 * sh),
+        (0.340 * sw, 0.605 * sh),
+        (0.525 * sw, 0.605 * sh),
+        (0.525 * sw, 0.720 * sh),
+        (0.592 * sw, 0.720 * sh),
+        (0.592 * sw, 0.605 * sh),
+        (0.660 * sw, 0.605 * sh),
+        (0.660 * sw, 0.540 * sh),
+        (0.592 * sw, 0.540 * sh),
+        (0.592 * sw, 0.265 * sh),
     ]
-    d.polygon(pts, fill=(255, 255, 255, 255))
-    d.rectangle([int(0.536 * sw), int(0.292 * sh), int(0.609 * sw), int(0.729 * sh)], fill=(0, 0, 0, 0))
-    d.rectangle([int(0.339 * sw), int(0.552 * sh), int(0.672 * sw), int(0.620 * sh)], fill=(0, 0, 0, 0))
-    d.polygon([
-        (0.536 * sw, 0.292 * sh),
-        (0.599 * sw, 0.318 * sh),
-        (0.401 * sw, 0.583 * sh),
-        (0.339 * sw, 0.557 * sh),
-    ], fill=(0, 0, 0, 0))
+    four_hole = [
+        (0.525 * sw, 0.365 * sh),
+        (0.525 * sw, 0.540 * sh),
+        (0.412 * sw, 0.540 * sh),
+    ]
+    d.polygon(four_outer, fill=0)
+    d.polygon(four_hole, fill=255)
+
+    img = Image.new('RGBA', (sw, sh), (255, 255, 255, 0))
+    img.putalpha(mask)
     resized = img.resize((w, h), Image.Resampling.LANCZOS)
     buf = io.BytesIO()
     resized.save(buf, format='PNG')
@@ -318,15 +366,17 @@ def patch_qr_login_tutorial(raw_bytes):
                             it['c']['k'] = [0.0, 0.9412, 0.8627, 1]
     return json.dumps(d).encode('utf-8')
 
-# Alternative Ayu/Extera launcher backgrounds
-EXTRA_BACKGROUNDS = [
-    'res/k0u.webp', 'res/m6R.webp', 'res/Sig.webp', 'res/0on.webp', 'res/3mX.webp',
-    'res/8wB.webp', 'res/ZrR.webp', 'res/M0P.webp', 'res/emV.webp', 'res/qbg.webp',
-    'res/8nz.webp', 'res/GK8.webp', 'res/ADC.webp', 'res/cww.webp', 'res/DI9.webp',
-    'res/-pp.webp', 'res/jK4.webp', 'res/qzU.webp', 'res/mBz.webp', 'res/zM-.webp',
-    'res/OdW.webp', 'res/gxz.webp', 'res/2Ex.webp', 'res/gRG.webp', 'res/f8O.webp',
-    'res/mRS.webp', 'res/jnd.webp', 'res/lWb.webp', 'res/lC9.webp', 'res/Thx.webp',
-]
+# Alternative Ayu/Extera launcher backgrounds grouped by icon theme
+AYUALT_BACKGROUNDS = ['res/k0u.webp', 'res/m6R.webp', 'res/Sig.webp', 'res/0on.webp', 'res/3mX.webp']
+AYUBARD_BACKGROUNDS = ['res/8wB.webp', 'res/ZrR.webp', 'res/M0P.webp', 'res/emV.webp', 'res/qbg.webp']
+AYUDISCORD_BACKGROUNDS = ['res/8nz.webp', 'res/GK8.webp', 'res/ADC.webp', 'res/cww.webp', 'res/DI9.webp']
+AYUEXTERA_BACKGROUNDS = ['res/-pp.webp', 'res/jK4.webp', 'res/qzU.webp', 'res/mBz.webp', 'res/zM-.webp']
+AYUSPOTIFY_BACKGROUNDS = ['res/OdW.webp', 'res/gxz.webp', 'res/2Ex.webp', 'res/gRG.webp', 'res/f8O.webp']
+AYUYAPLUS_BACKGROUNDS = ['res/mRS.webp', 'res/jnd.webp', 'res/lWb.webp', 'res/lC9.webp', 'res/Thx.webp']
+EXTRA_BACKGROUNDS = (
+    AYUALT_BACKGROUNDS + AYUBARD_BACKGROUNDS + AYUDISCORD_BACKGROUNDS
+    + AYUEXTERA_BACKGROUNDS + AYUSPOTIFY_BACKGROUNDS + AYUYAPLUS_BACKGROUNDS
+)
 
 # Animated Cyber Splash Screen paths & vectors (Sleek Cyber Shield + Radar + "4")
 ORIG_LB = b'M 147.817 97.044 C 149.162 94.95 152.477 96.268 151.942 98.683 L 131.432 191.259 C 131.207 192.275 130.287 193 129.223 193 L 90.264 193 C 88.487 193 87.405 191.09 88.349 189.62 L 147.817 97.044 Z'
@@ -366,30 +416,74 @@ def patch_animated_splash_vector(data):
     data = data.replace(ORIG_RS, PAD_RS)
     data = data.replace(ORIG_LS, PAD_LS)
     data = data.replace(ORIG_RL, PAD_RL)
-    return data
 
-def make_dark_cyber_bg(w, h):
-    return Image.new('RGBA', (w, h), (8, 17, 38, 255))
+    # Center splash shield & radar ring dead-on (160, 160) by removing AyuGram's off-center group transforms
+    import struct
+    ba2 = bytearray(data)
+    f08 = struct.pack('<f', 0.8)
+    f10 = struct.pack('<f', 1.0)
+    f20 = struct.pack('<f', 20.0)
+    f00 = struct.pack('<f', 0.0)
+    f11 = struct.pack('<f', 1.1)
+    f80 = struct.pack('<f', 8.0)
+    # Only reset known aligned group transform attributes if present at expected chunks
+    for off in (3112, 3132):
+        if off + 4 <= len(ba2) and ba2[off:off+4] == f08:
+            ba2[off:off+4] = f10
+    if 3152 + 4 <= len(ba2) and ba2[3152:3156] == f20:
+        ba2[3152:3156] = f00
+    if 3628 + 4 <= len(ba2) and ba2[3628:3632] == f11:
+        ba2[3628:3632] = f10
+    if 3648 + 4 <= len(ba2) and ba2[3648:3652] == f80:
+        ba2[3648:3652] = f00
+    return bytes(ba2)
 
-def render_icon_entry(data, src_img, filename, inner_ratio=0.76):
+def make_solid_bg(w, h, rgb=(8, 17, 38)):
+    return Image.new('RGBA', (w, h), rgb + (255,))
+
+def render_icon_entry(data, cropped_src, filename, inner_ratio=0.70, bg_rgb=None):
+    import numpy as np
     with Image.open(io.BytesIO(data)) as orig:
         w, h = orig.size
-    if w in [144, 192]:  # Legacy launcher icon / settings preview
-        resized = src_img.resize((w, h), Image.Resampling.LANCZOS)
+    if w in [144, 192] or filename == 'res/ZzN.png':
+        # Legacy launcher / preview / ic_foreground_extera: center full-bleed or transparent-ring emblem
+        if filename == 'res/ZzN.png':
+            canvas = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+            inner = int(w * 0.80)
+            scaled = cropped_src.resize((inner, inner), Image.Resampling.LANCZOS)
+            yy, xx = np.ogrid[:inner, :inner]
+            c = inner / 2.0
+            dist = np.sqrt((xx - c) ** 2 + (yy - c) ** 2) / c
+            t = np.clip((1.0 - dist) / 0.14, 0.0, 1.0)
+            alpha = (t * t * (3.0 - 2.0 * t) * 255.0).astype(np.uint8)
+            s_arr = np.array(scaled.convert('RGBA'))
+            s_arr[:, :, 3] = np.minimum(s_arr[:, :, 3], alpha)
+            feathered = Image.fromarray(s_arr, 'RGBA')
+            off = (w - inner) // 2
+            canvas.paste(feathered, (off, off), feathered)
+            out_img = canvas
+        else:
+            resized = cropped_src.resize((w, h), Image.Resampling.LANCZOS)
+            out_img = resized
         buf = io.BytesIO()
         fmt = 'PNG' if filename.endswith('.png') else 'WEBP'
-        resized.save(buf, format=fmt, quality=95)
+        out_img.save(buf, format=fmt, quality=95)
         return buf.getvalue()
-    else:  # Adaptive foreground
+    else:  # Adaptive foreground: scale hero cleanly inside safe zone with smooth radial vignette into sampled background
         fg = Image.new('RGBA', (w, h), (0, 0, 0, 0))
         inner_w = int(w * inner_ratio)
         inner_h = int(h * inner_ratio)
-        resized = src_img.resize((inner_w, inner_h), Image.Resampling.LANCZOS)
+        scaled = cropped_src.resize((inner_w, inner_h), Image.Resampling.LANCZOS).convert('RGBA')
+        yy, xx = np.ogrid[:inner_h, :inner_w]
+        cx, cy = inner_w / 2.0, inner_h / 2.0
+        dist = np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2) / min(cx, cy)
+        t = np.clip((1.0 - dist) / 0.22, 0.0, 1.0)
+        alpha = (t * t * (3.0 - 2.0 * t) * 255.0).astype(np.uint8)
+        s_arr = np.array(scaled)
+        s_arr[:, :, 3] = np.minimum(s_arr[:, :, 3], alpha)
+        feathered = Image.fromarray(s_arr, 'RGBA')
         offset = ((w - inner_w) // 2, (h - inner_h) // 2)
-        if resized.mode == 'RGBA':
-            fg.paste(resized, offset, resized)
-        else:
-            fg.paste(resized, offset)
+        fg.paste(feathered, offset, feathered)
         buf = io.BytesIO()
         fmt = 'PNG' if filename.endswith('.png') else 'WEBP'
         fg.save(buf, format=fmt, quality=95)
@@ -409,14 +503,27 @@ def main():
 
     logo_img = Image.open(LOGO_PATH).convert('RGBA')
     circle_logo_img = Image.open(CIRCLE_LOGO_PATH).convert('RGBA') if CIRCLE_LOGO_PATH.exists() else logo_img
-    falcon_img = Image.open(FALCON_LOGO_PATH).convert('RGBA') if FALCON_LOGO_PATH.exists() else logo_img
-    classic_img = Image.open(CLASSIC_LOGO_PATH).convert('RGBA') if CLASSIC_LOGO_PATH.exists() else logo_img
-    wolf_img = Image.open(WOLF_LOGO_PATH).convert('RGBA') if WOLF_LOGO_PATH.exists() else logo_img
-    matrix_img = Image.open(MATRIX_LOGO_PATH).convert('RGBA') if MATRIX_LOGO_PATH.exists() else logo_img
-    titanium_img = Image.open(TITANIUM_LOGO_PATH).convert('RGBA') if TITANIUM_LOGO_PATH.exists() else logo_img
-    gold_img = Image.open(GOLD_LOGO_PATH).convert('RGBA') if GOLD_LOGO_PATH.exists() else logo_img
-    sakura_img = Image.open(SAKURA_LOGO_PATH).convert('RGBA') if SAKURA_LOGO_PATH.exists() else logo_img
-    glacier_img = Image.open(GLACIER_LOGO_PATH).convert('RGBA') if GLACIER_LOGO_PATH.exists() else logo_img
+    raw_imgs = {
+        'classic':  Image.open(CLASSIC_LOGO_PATH).convert('RGBA') if CLASSIC_LOGO_PATH.exists() else logo_img,
+        'falcon':   Image.open(FALCON_LOGO_PATH).convert('RGBA') if FALCON_LOGO_PATH.exists() else logo_img,
+        'wolf':     Image.open(WOLF_LOGO_PATH).convert('RGBA') if WOLF_LOGO_PATH.exists() else logo_img,
+        'matrix':   Image.open(MATRIX_LOGO_PATH).convert('RGBA') if MATRIX_LOGO_PATH.exists() else logo_img,
+        'titanium': Image.open(TITANIUM_LOGO_PATH).convert('RGBA') if TITANIUM_LOGO_PATH.exists() else logo_img,
+        'gold':     Image.open(GOLD_LOGO_PATH).convert('RGBA') if GOLD_LOGO_PATH.exists() else logo_img,
+        'sakura':   Image.open(SAKURA_LOGO_PATH).convert('RGBA') if SAKURA_LOGO_PATH.exists() else logo_img,
+        'glacier':  Image.open(GLACIER_LOGO_PATH).convert('RGBA') if GLACIER_LOGO_PATH.exists() else logo_img,
+    }
+    adaptive_imgs = {k: crop_norm_image(im, ICON_FRAME_SPECS[k]['adaptive_crop']) for k, im in raw_imgs.items()}
+    asset_imgs = {k: crop_norm_image(im, ICON_FRAME_SPECS[k]['asset_crop']) for k, im in raw_imgs.items()}
+    sampled_bgs = {k: sample_perimeter_rgb(im) for k, im in adaptive_imgs.items()}
+    falcon_img = adaptive_imgs['falcon']
+    classic_img = adaptive_imgs['classic']
+    wolf_img = adaptive_imgs['wolf']
+    matrix_img = adaptive_imgs['matrix']
+    titanium_img = adaptive_imgs['titanium']
+    gold_img = adaptive_imgs['gold']
+    sakura_img = adaptive_imgs['sakura']
+    glacier_img = adaptive_imgs['glacier']
 
     # Prepare complete Uzbek localization payloads
     uz_bin = build_uzbek_bin()
@@ -441,9 +548,9 @@ def main():
             print("📜 Updating AndroidManifest.xml package and authorities...")
             data = data.replace(ORIG_PKG_U16, CLONE_PKG_U16)
             data = data.replace(ORIG_PKG, CLONE_PKG)
-            data = data.replace((72379).to_bytes(4, 'little'), (72414).to_bytes(4, 'little'))
-            data = data.replace(b'\x06\x00' + '13.1.1'.encode('utf-16le'), b'\x06\x00' + '14.5.3'.encode('utf-16le'))
-            print("✅ Package cloned and version set to 14.5.3 (72414) in manifest.")
+            data = data.replace((72379).to_bytes(4, 'little'), (72415).to_bytes(4, 'little'))
+            data = data.replace(b'\x06\x00' + '13.1.1'.encode('utf-16le'), b'\x06\x00' + '14.5.4'.encode('utf-16le'))
+            print("✅ Package cloned and version set to 14.5.4 (72415) in manifest.")
 
         # 3. Patch string pool in resources.arsc
         elif filename == 'resources.arsc':
@@ -542,6 +649,10 @@ def main():
             print(f"🛡️ Injecting Original KiberIz4 Logo splash layer-list into {filename}...")
             data = COMPILED_SPLASH_PATH.read_bytes()
 
+        elif filename == AYUTYAN_ADAPTIVE_XML and COMPILED_AYUTYAN_ADAPTIVE_PATH.exists():
+            print(f"🌸 Updating Sakura adaptive XML ({filename}) with dark background & monochrome...")
+            data = COMPILED_AYUTYAN_ADAPTIVE_PATH.read_bytes()
+
         # 5. Inject complete Uzbek translations into all binary language packs
         elif filename.startswith('assets/localization_') and filename.endswith('.bin'):
             print(f"🇺🇿 Injecting Uzbek localization into {filename}...")
@@ -583,43 +694,57 @@ def main():
         elif filename in INTRO_PLANES:
             with Image.open(io.BytesIO(data)) as orig:
                 w, h = orig.size
-            resized = logo_img.resize((w, h), Image.Resampling.LANCZOS)
+            resized = circle_logo_img.resize((w, h), Image.Resampling.LANCZOS)
             buf = io.BytesIO()
             resized.save(buf, format='WEBP', quality=95)
             data = buf.getvalue()
 
         elif filename in ADAPTIVE_FOREGROUNDS:
-            data = render_icon_entry(data, falcon_img, filename, inner_ratio=0.76)
+            data = render_icon_entry(data, falcon_img, filename, inner_ratio=ICON_FRAME_SPECS['falcon']['fg_scale'])
 
         elif filename in AYUALT_FOREGROUNDS:
-            data = render_icon_entry(data, classic_img, filename, inner_ratio=0.72)
+            data = render_icon_entry(data, classic_img, filename, inner_ratio=ICON_FRAME_SPECS['classic']['fg_scale'])
 
         elif filename in AYUDISCORD_FOREGROUNDS:
-            data = render_icon_entry(data, wolf_img, filename, inner_ratio=0.76)
+            data = render_icon_entry(data, wolf_img, filename, inner_ratio=ICON_FRAME_SPECS['wolf']['fg_scale'])
 
         elif filename in AYUEXTERA_FOREGROUNDS:
-            data = render_icon_entry(data, matrix_img, filename, inner_ratio=0.76)
+            data = render_icon_entry(data, matrix_img, filename, inner_ratio=ICON_FRAME_SPECS['matrix']['fg_scale'])
 
         elif filename in AYUSPOTIFY_FOREGROUNDS:
-            data = render_icon_entry(data, titanium_img, filename, inner_ratio=0.76)
+            data = render_icon_entry(data, titanium_img, filename, inner_ratio=ICON_FRAME_SPECS['titanium']['fg_scale'])
 
         elif filename in AYUBARD_FOREGROUNDS:
-            data = render_icon_entry(data, gold_img, filename, inner_ratio=0.76)
+            data = render_icon_entry(data, gold_img, filename, inner_ratio=ICON_FRAME_SPECS['gold']['fg_scale'])
 
         elif filename in AYUTYAN_FOREGROUNDS:
-            data = render_icon_entry(data, sakura_img, filename, inner_ratio=0.76)
+            data = render_icon_entry(data, sakura_img, filename, inner_ratio=ICON_FRAME_SPECS['sakura']['fg_scale'])
 
         elif filename in AYUNOTHING_FOREGROUNDS:
-            data = render_icon_entry(data, glacier_img, filename, inner_ratio=0.76)
+            data = render_icon_entry(data, glacier_img, filename, inner_ratio=ICON_FRAME_SPECS['glacier']['fg_scale'])
 
         elif filename in EXTRA_FOREGROUNDS:
-            data = render_icon_entry(data, classic_img, filename, inner_ratio=0.72)
+            data = render_icon_entry(data, classic_img, filename, inner_ratio=ICON_FRAME_SPECS['classic']['fg_scale'])
 
-        # 9. Replace adaptive backgrounds with dark cyber bg
+        # 9. Replace adaptive backgrounds with seamlessly matched per-icon tones
         elif filename in ADAPTIVE_BACKGROUNDS or filename in EXTRA_BACKGROUNDS:
             with Image.open(io.BytesIO(data)) as orig:
                 w, h = orig.size
-            bg = make_dark_cyber_bg(w, h)
+            if filename in ADAPTIVE_BACKGROUNDS:
+                bg_rgb = sampled_bgs['falcon']
+            elif filename in AYUALT_BACKGROUNDS or filename in AYUYAPLUS_BACKGROUNDS:
+                bg_rgb = sampled_bgs['classic']
+            elif filename in AYUBARD_BACKGROUNDS:
+                bg_rgb = sampled_bgs['gold']
+            elif filename in AYUDISCORD_BACKGROUNDS:
+                bg_rgb = sampled_bgs['wolf']
+            elif filename in AYUEXTERA_BACKGROUNDS:
+                bg_rgb = sampled_bgs['matrix']
+            elif filename in AYUSPOTIFY_BACKGROUNDS:
+                bg_rgb = sampled_bgs['titanium']
+            else:
+                bg_rgb = (8, 17, 38)
+            bg = make_solid_bg(w, h, bg_rgb)
             buf = io.BytesIO()
             bg.save(buf, format='WEBP', quality=95)
             data = buf.getvalue()
@@ -629,25 +754,21 @@ def main():
         zout.writestr(item, data, compress_type=comp_type)
 
     # Inject official circular KiberIz-4 logo asset for Liquid Glass dialogs & settings header
-    if ASSET_LOGO_PATH.exists():
+    if CIRCLE_LOGO_PATH.exists():
+        print("🛡️ Injecting centered circular assets/kiberiz_logo.png into APK...")
+        zout.writestr('assets/kiberiz_logo.png', CIRCLE_LOGO_PATH.read_bytes(), compress_type=zipfile.ZIP_STORED)
+    elif ASSET_LOGO_PATH.exists():
         print("🛡️ Injecting official assets/kiberiz_logo.png into APK...")
         zout.writestr('assets/kiberiz_logo.png', ASSET_LOGO_PATH.read_bytes(), compress_type=zipfile.ZIP_STORED)
 
-    # Inject high-res launcher icon emblems for dynamic launch animations
-    icon_assets_map = {
-        'assets/icons/falcon.png': FALCON_LOGO_PATH,
-        'assets/icons/classic.png': CLASSIC_LOGO_PATH,
-        'assets/icons/wolf.png': WOLF_LOGO_PATH,
-        'assets/icons/matrix.png': MATRIX_LOGO_PATH,
-        'assets/icons/titanium.png': TITANIUM_LOGO_PATH,
-        'assets/icons/gold.png': GOLD_LOGO_PATH,
-        'assets/icons/sakura.png': SAKURA_LOGO_PATH,
-        'assets/icons/glacier.png': GLACIER_LOGO_PATH,
-    }
-    for asset_name, asset_path in icon_assets_map.items():
-        if asset_path.exists():
-            print(f"🎨 Injecting high-res launch logo {asset_name}...")
-            zout.writestr(asset_name, asset_path.read_bytes(), compress_type=zipfile.ZIP_STORED)
+    # Inject centered, full-bleed 512x512 launcher icon emblems for in-app launch/header/QR/notifications
+    for icon_id, cropped_im in asset_imgs.items():
+        asset_name = f"assets/icons/{icon_id}.png"
+        scaled = cropped_im.resize((512, 512), Image.Resampling.LANCZOS)
+        buf = io.BytesIO()
+        scaled.save(buf, format='PNG', optimize=True)
+        print(f"🎨 Injecting centered launch logo {asset_name} (512x512)...")
+        zout.writestr(asset_name, buf.getvalue(), compress_type=zipfile.ZIP_STORED)
 
     # Generate XOR-masked GitHub installers.txt sync config dynamically at build time (never stored in git)
     import getpass, struct, urllib.parse
