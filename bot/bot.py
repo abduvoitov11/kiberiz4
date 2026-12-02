@@ -2186,11 +2186,147 @@ async def premium_renewal_watcher_loop(bot_instance):
             logging.warning(f"Renewal watcher loop error: {e}")
         await asyncio.sleep(60)
 
+
+NOTIFIED_CLIENTS_FILE = os.path.join(BASE_DIR, "data", "notified_clients.json")
+
+
+def _resolve_owner_chat_target():
+    if ADMIN_ID and str(ADMIN_ID).strip().lstrip("-").isdigit():
+        return int(str(ADMIN_ID).strip())
+    admin_ids = ADMINS_DATA.get("admin_ids", []) if isinstance(ADMINS_DATA, dict) else []
+    for aid in admin_ids:
+        if str(aid).strip().lstrip("-").isdigit():
+            return int(str(aid).strip())
+    return "@Torabek_Abduvoitov"
+
+
+def _fetch_installers_records_sync() -> list[dict]:
+    token = _resolve_installers_github_token()
+    if not token:
+        return []
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "KiberIz-Bot-Clients/1.0",
+    }
+    req = urllib.request.Request(
+        f"{GITHUB_INSTALLERS_CONTENTS_URL}?ref=main&t={int(time.time() * 1000)}",
+        headers=headers,
+    )
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        meta = json.loads(resp.read().decode("utf-8"))
+    raw_content = base64.b64decode(meta.get("content", "").replace("\n", "")).decode("utf-8", errors="replace")
+    records = []
+    for line in raw_content.splitlines():
+        s = line.strip()
+        if not s or s.startswith("#"):
+            continue
+        parts = [p.strip() for p in s.split("|")]
+        if len(parts) < 9:
+            continue
+        records.append({
+            "key": parts[0],
+            "tg_id": parts[1],
+            "username": parts[2],
+            "full_name": parts[3],
+            "role": parts[4],
+            "vip": parts[5],
+            "device": parts[6],
+            "android_ver": parts[7],
+            "app_ver": parts[8],
+            "first_seen": parts[9] if len(parts) > 9 else "-",
+            "last_seen": parts[10] if len(parts) > 10 else "-",
+            "notes": parts[11] if len(parts) > 11 else "-",
+        })
+    return records
+
+
+async def check_new_kiberiz_clients(bot_instance):
+    records = await asyncio.to_thread(_fetch_installers_records_sync)
+    if not records:
+        return
+
+    first_seed = not os.path.exists(NOTIFIED_CLIENTS_FILE)
+    state = load_json_store(NOTIFIED_CLIENTS_FILE)
+    if not isinstance(state, dict):
+        state = {}
+    seen = state.get("seen", {})
+    if not isinstance(seen, dict):
+        seen = {}
+
+    if first_seed and not seen:
+        for r in records:
+            seen[r["key"]] = f"{r['tg_id']}|{r['username']}|{r['app_ver']}"
+        save_json_store(NOTIFIED_CLIENTS_FILE, {"seen": seen})
+        return
+
+    target_chat = _resolve_owner_chat_target()
+    changed = False
+    for r in records:
+        key = r["key"]
+        fp = f"{r['tg_id']}|{r['username']}|{r['app_ver']}"
+        prev_fp = seen.get(key)
+        # Notify on brand new client key, or when tg_id/username newly appears
+        if prev_fp is None or (r["tg_id"] not in ("0", "-", "") and prev_fp.startswith("0|")):
+            seen[key] = fp
+            changed = True
+            uname = r["username"] if r["username"] not in ("-", "@none", "") else "yo'q"
+            tg_id = r["tg_id"] if r["tg_id"] not in ("0", "-", "") else "hali kirmagan"
+            msg = (
+                "📲 <b>YANGI FOYDALANUVCHI KIBERIZ CLIENTGA ULANDI!</b>\n\n"
+                f"👤 <b>Ism:</b> {html.escape(r['full_name'])}\n"
+                f"🔗 <b>Username:</b> {html.escape(uname)}\n"
+                f"🆔 <b>Telegram ID:</b> <code>{html.escape(tg_id)}</code>\n"
+                f"📱 <b>Qurilma:</b> {html.escape(r['device'])} ({html.escape(r['android_ver'])})\n"
+                f"📦 <b>Versiya:</b> {html.escape(r['app_ver'])}\n"
+                f"⭐ <b>Rol / Status:</b> {html.escape(r['role'])} / {html.escape(r['vip'])}\n"
+                f"🕒 <b>Vaqt:</b> {html.escape(r['last_seen'])}"
+            )
+            try:
+                await bot_instance.send_message(chat_id=target_chat, text=msg, parse_mode="HTML")
+            except Exception as e:
+                logging.warning(f"Failed to notify owner about client {key}: {e}")
+        elif prev_fp != fp:
+            seen[key] = fp
+            changed = True
+
+    if changed:
+        save_json_store(NOTIFIED_CLIENTS_FILE, {"seen": seen})
+
+
+async def client_installers_watcher_loop(bot_instance):
+    await asyncio.sleep(8)
+    while True:
+        try:
+            await check_new_kiberiz_clients(bot_instance)
+        except Exception as e:
+            logging.warning(f"Client installers watcher loop error: {e}")
+        await asyncio.sleep(30)
+
+
+async def clients_admin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not is_user_admin(update.effective_user):
+        await update.message.reply_text("⛔ Bu buyruq faqat administratorlar uchun.")
+        return
+    records = await asyncio.to_thread(_fetch_installers_records_sync)
+    if not records:
+        await update.message.reply_text("📭 Hozircha ulangan KiberIz mijozlari topilmadi.")
+        return
+    recent = sorted(records, key=lambda x: x.get("last_seen", ""), reverse=True)[:15]
+    lines = [f"📲 <b>KiberIz Clientga ulanganlar (jami {len(records)} ta, oxirgi 15 ta):</b>\n"]
+    for idx, r in enumerate(recent, 1):
+        lines.append(
+            f"{idx}. <b>{html.escape(r['full_name'])}</b> ({html.escape(r['username'])}) "
+            f"— <code>{html.escape(r['tg_id'])}</code> | {html.escape(r['device'])} | {html.escape(r['app_ver'])}"
+        )
+    await update.message.reply_text("\n".join(lines), parse_mode="HTML")
+
 # ==========================================
 # 📱 KIBERIZ APP (LATEST APK AUTO-SYNC & DELIVERY)
 # ==========================================
 VERSION_JSON_URL = "https://raw.githubusercontent.com/abduvoitov11/kiberiz-releases/main/version.json"
-DEFAULT_APK_DOWNLOAD_URL = "https://github.com/abduvoitov11/kiberiz-releases/releases/download/v14.5.8/kiberiz4.apk"
+DEFAULT_APK_DOWNLOAD_URL = "https://github.com/abduvoitov11/kiberiz-releases/releases/download/v14.5.9/kiberiz4.apk"
 APK_CACHE_FILE = os.path.join(BASE_DIR, "data", "apk_cache.json")
 APK_LOCAL_TMP_PATH = os.path.join(tempfile.gettempdir(), "kiberiz4_latest.apk")
 APK_WORKSPACE_CANDIDATE = os.path.join(os.path.dirname(BASE_DIR), "android", "kiberiz4.apk")
@@ -2246,8 +2382,8 @@ def fetch_latest_apk_meta(force: bool = False) -> dict:
         return dict(disk_cache["meta"])
 
     return {
-        "version_name": "14.5.8",
-        "version_code": 72419,
+        "version_name": "14.5.9",
+        "version_code": 72420,
         "download_url": DEFAULT_APK_DOWNLOAD_URL,
         "changelog": "KiberIz rasmiy xavfsiz Telegram ilovasi",
         "sha256": "",
@@ -2645,6 +2781,7 @@ async def post_init_tasks(application):
         _RENEWAL_TASK_STARTED = True
         asyncio.create_task(premium_renewal_watcher_loop(application.bot))
         asyncio.create_task(apk_release_watcher_loop())
+        asyncio.create_task(client_installers_watcher_loop(application.bot))
 
 async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await prepare_clean_chat(update, context)
@@ -5743,6 +5880,8 @@ def main():
     app.add_handler(CommandHandler("app", kiberiz_app_command))
     app.add_handler(CommandHandler("apk", kiberiz_app_command))
     app.add_handler(CommandHandler("download", kiberiz_app_command))
+    app.add_handler(CommandHandler("clients", clients_admin_command))
+    app.add_handler(CommandHandler("ulanishlar", clients_admin_command))
     app.add_handler(CommandHandler("premium", premium_command))
     app.add_handler(CommandHandler("sample", sample_command))
     app.add_handler(CommandHandler("checklist", checklist_command))
