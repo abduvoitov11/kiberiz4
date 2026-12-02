@@ -548,9 +548,9 @@ def main():
             print("📜 Updating AndroidManifest.xml package and authorities...")
             data = data.replace(ORIG_PKG_U16, CLONE_PKG_U16)
             data = data.replace(ORIG_PKG, CLONE_PKG)
-            data = data.replace((72379).to_bytes(4, 'little'), (72423).to_bytes(4, 'little'))
-            data = data.replace(b'\x06\x00' + '13.1.1'.encode('utf-16le'), b'\x06\x00' + '14.6.2'.encode('utf-16le'))
-            print("✅ Package cloned and version set to 14.6.2 (72423) in manifest.")
+            data = data.replace((72379).to_bytes(4, 'little'), (72424).to_bytes(4, 'little'))
+            data = data.replace(b'\x06\x00' + '13.1.1'.encode('utf-16le'), b'\x06\x00' + '14.6.3'.encode('utf-16le'))
+            print("✅ Package cloned and version set to 14.6.3 (72424) in manifest.")
 
         # 3. Patch string pool in resources.arsc
         elif filename == 'resources.arsc':
